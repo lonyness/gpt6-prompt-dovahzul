@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.jpg" width="180" alt="GPT-6 Prompt · Dovahzul Logo" />
+<img src="assets/gpt-dragon-logo.jpg" width="180" alt="GPT-6 Prompt · Dovahzul Logo" />
 
 # GPT-6 Prompt Engineering · Dovahzul
 
@@ -216,7 +216,7 @@ dovahzul/
 │   ├── failure-modes.md          # 17 Codex failure symptoms → root cause → clauses
 │   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity profiles
 ├── assets/
-│   ├── logo.jpg                  # Western white dragon girl project logo
+│   ├── gpt-dragon-logo.jpg       # Western white dragon girl project logo
 │   ├── TASK_LEDGER.template.md   # Ledger template (v1)
 │   ├── AGENTS.template.md        # AGENTS.md template (with ledger hook)
 │   ├── REPORT.template.md        # Final report template
