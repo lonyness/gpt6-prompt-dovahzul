@@ -1,38 +1,32 @@
-# 🐉 Dovahzul（龙语者）
+# 🐉 Dovahzul（龙语者）v2
 
-> **Speak the Dragon Tongue to Stubborn Coding Agents.**  
-> 专为高推理编码智能体（Codex / GPT-6 Astra & Sol、Claude Code、Antigravity、Cursor 等）打造的通用 Agentic Prompt 架构师 Skill。
-
----
-
-## 为什么叫「龙语者（Dovahzul）」？
-
-在《上古卷轴 5：天际》中，**Dovahzul** 是巨龙使用的语言——充满力量，但也极其严苛、字面化。  
-在 AI 编程时代，新一代强推理编码模型（尤其是以“死犟、爱停工确认、压缩失忆、偶尔听不懂人话”著称的 Codex / GPT-6 Astra & Sol 等模型）就像一条极其强大却固执的巨龙：
-
-- 你用模糊的口语提需求 → 它要么**字面死抠**直接卡死，要么**写完计划停工等你点确认**；
-- 你丢给它一个 30 项的长任务 → 上下文一压缩，它**瞬间失忆并回头把干过的活重查三遍**；
-- 你不小心写了两条隐含冲突的约束 → 它**宁可原地罢工也绝不变通**；
-- 你在外部手动改完代码或发了版 → 下一轮它**顺手给你还原回去**。
-
-**Dovahzul（龙语者）** 把实战打磨出的 **6 条通用 Agentic Prompt 铁律** 和 **4 套高确定性提示词骨架** 封装为一个零依赖、跨平台、跨项目的通用 Skill，把你的自然语言需求瞬间翻译成智能体 100% 听懂、不断点、不跑偏的“龙语”。
+> **Speak the Dragon Tongue to Literal Coding Agents.**  
+> 面向 Codex（含 GPT-6 Astra / Sol）、Claude Code、Antigravity、Cursor 的「Codex 方言」提示词架构师 Skill。
 
 ---
 
-## 核心特性（龙语六律）
+## 为什么做 Dovahzul？
 
-1. **外部状态机（抗上下文压缩失忆）**：强制建立「磁盘进度账本（`PHASE` + `[ ]/[x]`）+ `git log`」双真相源，压缩后严禁重查已落盘项，长任务稳定续跑。
-2. **零冲突约束（治字面死犟）**：生成前自动排查隐含互斥条件，显式给出优先级，杜绝模型因字面冲突停工。
-3. **行动偏好条款（治审批暂停）**：内建 Bias-Toward-Action 规范，授权常规可逆决策端到端推进至验证通过，消灭无效弹窗。
-4. **敏感边界解耦 + 基线锁定（绕开过度拒答与防回退）**：将大批量编码与高权限/敏感执行解耦；外部变更后提供标准「基线锁定同步」模板，防止下轮被覆盖。
-5. **机械化验证闭环（拒虚假完工）**：用可执行的静态扫描、差集脚本、测试与真机闭环替代肉眼检查；只读审计模式内置“零修改红线 + 豁免清单”。
-6. **4 套开箱即用的通用骨架**：覆盖长周期多波次实现、最严苛只读审计、闭环修 Bug 验收、基线锁定同步四大高频研发场景。
+Codex 等字面执行型编码智能体推理很强，但**死板、阅读人类口语能力差、上下文压缩后极易失忆混乱**：
+
+- 口语里带代词、模糊词、隐含前提 → 按字面跑偏，或两条规则隐含冲突直接停工；
+- 长任务触发上下文压缩 → 丢失红线、重做已完成项、从头重新规划、推翻已定方案；
+- 没有明确授权 → 停在计划阶段等你点头；
+- 没有机械验收与防作弊 → 口头汇报「应该可以」，甚至删断言、加 skip 让测试通过；
+- 外部人工改完代码或发版 → 下一轮顺手覆盖回退。
+
+**Dovahzul v2** 把实战经验沉淀为一套完整的工程化 Skill：
+
+- **龙语七律 + Codex 方言**：一行一个动作、零代词零模糊词、四个标准约束词（必须 / 禁止 / 允许 / 如果…则…）、显式优先级。
+- **抗压缩磁盘状态机（10 条机制）**：自包含固定区账本 + `CURRENT/NEXT` 单指针 + `[项ID]` 提交证据对账 + `AGENTS.md` 钩子 + 4 行恢复自检。
+- **原子条款库 + 13 套场景骨架（A–M）**：覆盖长周期迁移、只读审计、闭环修 Bug、基线锁定、压缩续跑、纠偏止损、只诊断、性能优化、分阶段门控、契约先行重构、多智能体分工、AGENTS.md 瘦身、旧提示词迁移。
+- **7 个零依赖 Python 脚本**：编写侧负责探测真实仓库命令、机械 lint 自检、初始化账本、生成基线快照与技能校验；执行侧负责账本与 git 历史对账、基线防回退守卫。
 
 ---
 
 ## 快速安装
 
-本 Skill 遵循通用的 `SKILL.md` 规范，可直接用于主流编码智能体：
+本 Skill 遵循 [agentskills.io](https://agentskills.io) 规范（渐进式披露：`SKILL.md` + `references/` + `assets/` + `scripts/`），仅依赖 Python 3 标准库。
 
 ### Antigravity / 通用 `~/.agents/skills`
 ```bash
@@ -44,21 +38,42 @@ git clone https://github.com/lonyness/dovahzul.git ~/.agents/skills/dovahzul
 git clone https://github.com/lonyness/dovahzul.git ~/.codex/skills/dovahzul
 ```
 
-### Claude Code / Cursor / 项目级安装
-直接将本仓库复制到项目的 `.agents/skills/dovahzul/` 目录即可。
+### Claude Code
+```bash
+git clone https://github.com/lonyness/dovahzul.git ~/.claude/skills/dovahzul
+```
+项目级安装可复制到仓库的 `.claude/skills/dovahzul/` 或 `.agents/skills/dovahzul/`。
 
 ---
 
 ## 使用示例
 
-安装后，在对话中直接触发即可：
+安装后在对话中直接触发：
 
-- **拆分长任务**：
-  > 「用龙语者帮我写一段给 Codex 的提示词：把这 20 个老接口迁移到新框架，分波次推进，防止压缩失忆。」
-- **发起只读深度审查**：
-  > 「用龙语者生成一个只读审查提示词，让 Agent 排查全仓未完成的占位分支和数据库 Schema 差异，严禁改代码。」
+- **拆分长任务（抗压缩）**：
+  > 「用龙语者帮我写一段给 Codex 的提示词：把 user、order、billing 三个模块迁移到 axum，分波次推进，防止压缩后乱套。」
+- **压缩后续跑**：
+  > 「Codex 刚才压缩了开始重做前面，用龙语者给我一段续跑短句和纠偏指令。」
+- **只读深度审查**：
+  > 「用龙语者生成一个只读审查提示词，排查全仓 todo、unwrap 和 Schema 差异，严禁改代码。」
 - **外部改完后锁基线**：
-  > 「我刚手动部署了 v2.3，用龙语者写一段基线同步通知给 Codex，防止它下轮回退我的改动。」
+  > 「我刚手动提交了热修复，用龙语者生成基线同步通知和 baseline_guard.json，防止下轮被回退。」
+
+完整「口语 → 龙语」对照见 [`examples/`](examples/)。
+
+---
+
+## 配套脚本（零外部依赖，Python 3 标准库）
+
+| 脚本 | 角色 | 用途 |
+|---|---|---|
+| `scripts/probe_repo.py` | 编写侧 | 探测仓库真实的 fmt / lint / test / build 命令、CI 命令、AGENTS.md 与 git 状态，避免编造命令 |
+| `scripts/lint_prompt.py` | 编写侧 | 机械检查提示词：残留占位符、规则冲突、模糊词/代词、缺少验证命令、凭据泄露、缺少防作弊/熔断 |
+| `scripts/init_ledger.py` | 编写侧 | 生成符合规范的 `TASK_LEDGER.md`、`AGENTS.md` 钩子片段，并可选复制执行侧脚本到 `.dovahzul/` |
+| `scripts/baseline_snapshot.py` | 编写侧 | 从 git 历史生成骨架 D 基线通知与 `baseline_guard.json` |
+| `scripts/validate_skill.py` | 仓库自检 | 校验 `SKILL.md` frontmatter/行数、脚本语法、全部 `examples/` 通过 lint |
+| `assets/executor/ledger_check.py` | 执行侧 | 恢复时核对账本 `[x]` 与 `git log` `[项ID]` 提交证据，支持 `--fix` 自动修正并输出 4 行恢复自检 |
+| `assets/executor/baseline_guard.py` | 执行侧 | 机械校验外部基线提交/文件/关键符号未被回退，可接入每个波次门禁 |
 
 ---
 
@@ -66,9 +81,32 @@ git clone https://github.com/lonyness/dovahzul.git ~/.codex/skills/dovahzul
 
 ```text
 dovahzul/
-├── SKILL.md     # 核心 Skill 定义（龙语六律 + 四大通用骨架 + 自检清单）
-├── README.md    # 项目说明与安装指南
-└── LICENSE      # MIT 开源许可证
+├── SKILL.md                      # 龙语七律 + 工作流 + 骨架索引 + 输出契约
+├── README.md
+├── CHANGELOG.md
+├── LICENSE
+├── references/
+│   ├── codex-dialect.md          # Codex 方言 12 条细则、强度分级、人工检查表
+│   ├── compaction-protocol.md    # 压缩恢复 10 条机制与账本 v1 规范
+│   ├── clauses.md                # 带编号原子条款库（CMP / MODE / RO / TEST / STOP 等）
+│   ├── skeletons.md              # 13 套场景骨架（A–M）
+│   ├── failure-modes.md          # 17 种 Codex 失败症状 → 根因 → 对应条款
+│   └── agent-profiles.md         # Codex / Claude Code / Antigravity / Cursor 适配
+├── assets/
+│   ├── TASK_LEDGER.template.md   # 账本模板（v1）
+│   ├── AGENTS.template.md        # AGENTS.md 模板（含账本钩子）
+│   ├── REPORT.template.md        # 最终汇报模板
+│   └── executor/
+│       ├── ledger_check.py       # 执行侧账本对账脚本
+│       └── baseline_guard.py     # 执行侧基线守卫脚本
+├── scripts/
+│   ├── probe_repo.py             # 仓库真实命令探测
+│   ├── lint_prompt.py            # 提示词机械自检
+│   ├── init_ledger.py            # 账本生成与工具安装
+│   ├── baseline_snapshot.py      # 基线同步与守卫生成
+│   └── validate_skill.py         # Skill 仓库自检
+├── examples/                     # 口语 → 龙语完整对照
+└── .github/workflows/validate.yml
 ```
 
 ---
