@@ -32,22 +32,19 @@ Modern high-reasoning coding agents (especially Codex) behave the same way: **li
 | Claims "done" without running checks, or deletes assertions / adds skips to pass tests | **Mechanical command gates** + anti-cheating `TEST-01` + 3-strike circuit breaker `STOP-01` |
 | Human lands a hotfix externally → agent reverts it on the next turn | **Baseline Lock Sync (Skeleton D)** + mechanical `baseline_guard.py` |
 
-### See It in Action
+### Before vs. After (What Changes in Practice)
 
-```text
-# 1. Mechanical prompt self-check before sending to Codex
-$ python scripts/lint_prompt.py my_prompt.md --level L2
-ERROR E06    --  Rule conflict: RO-01 (read-only) with GIT-01-A (commit per item)
-WARN  W01   L14  Vague word: replace with exact number, path, or command [D3]
-WARN  W06    --  Missing anti-cheating clause [TEST-01]
+**Task:** *"Migrate `user`, `order`, and `billing` REST routes to axum, keep old routes, add tests."*
 
-# 2. Post-compaction resume check (reconciles ledger [x] against git log [ItemID])
-$ python .dovahzul/ledger_check.py .dovahzul/TASK_LEDGER.md
-RESUME PHASE=EXECUTING CURRENT=W2.1
-DONE=2/4 BLOCKED=0
-LAST_COMMIT=9a4c21e [W1.2] migrate order routes
-NEXT=Migrate billing routes in src/routes_v2/billing.rs
-```
+| Step | Without Dovahzul (Casual Prompt) | With Dovahzul (Codex Dialect + Disk Ledger) |
+|---|---|---|
+| **Start** | Prints a 2-page plan and **stops to ask "Shall I proceed?"** | `MODE-AUTO` skips approval pauses and starts `W1.1` immediately |
+| **Mid-run (Context Compaction)** | Forgets `user` is done, **re-reads & re-tests `user` twice**, re-plans waves | Reads `.dovahzul/TASK_LEDGER.md` → `ledger_check.py` verifies `[W1.1]` & `[W1.2]` in `git log` → resumes straight at `W2.1` |
+| **Failing Test** | Deletes a flaky assertion or adds `#[ignore]` to report green | Blocked by `TEST-01`; hits 3-strike `STOP-01` → logs blocker & moves on |
+| **Scope Control** | Refactors unrelated files and edits `migrations/` | `SCOPE-01` + explicit **Out of Scope** keeps diff strictly inside `src/routes_v2/` |
+| **Before Sending** | Contradictory rules & vague words sneak in | `scripts/lint_prompt.py` catches rule conflicts, vague words, missing gates & leaked secrets |
+
+> See 3 full before/after prompt transcripts in [`examples/`](examples/).
 
 ---
 

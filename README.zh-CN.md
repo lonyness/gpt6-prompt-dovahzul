@@ -32,22 +32,19 @@
 | 假完工，甚至删断言 / 加 skip 让测试通过 | **机械命令验收** + 防作弊 `TEST-01` + 3 次失败熔断 `STOP-01` |
 | 人工改完代码或发版 → 下轮被 Agent 顺手回退 | **基线锁定骨架 D** + 机械防回退守卫 `baseline_guard.py` |
 
-### 实测效果一览
+### 使用前后对比（一眼看懂区别）
 
-```text
-# 1. 发送给 Codex 前的机械自检（拦截规则冲突、模糊词、漏防作弊）
-$ python scripts/lint_prompt.py my_prompt.md --level L2
-ERROR E06    --  规则冲突：RO-01 只读 与 GIT-01-A 每项提交 同时出现
-WARN  W01   L14  模糊词「适当」：改为具体数字/路径/命令【D3】
-WARN  W06    --  实现/修复类提示词缺少防作弊【TEST-01】
+**同一个需求**：「把 `user`、`order`、`billing` 老接口迁到 axum，别删老的，补齐测试。」
 
-# 2. 上下文压缩后机械对账恢复（核对账本 [x] 与 git log [项ID] 提交证据）
-$ python .dovahzul/ledger_check.py .dovahzul/TASK_LEDGER.md
-RESUME PHASE=EXECUTING CURRENT=W2.1
-DONE=2/4 BLOCKED=0
-LAST_COMMIT=9a4c21e [W1.2] migrate order routes
-NEXT=执行 W2.1 迁移 billing 模块接口至 src/routes_v2/billing.rs
-```
+| 阶段 | 不用龙语者（直接口语发给 Codex） | 用龙语者（Codex 方言 + 磁盘账本） |
+|---|---|---|
+| **刚启动** | 写完一长串计划后**原地停工问你“是否继续？”** | `MODE-AUTO` 直接授权推进，不弹窗，立刻开始 `W1.1` |
+| **中途触发上下文压缩** | 忘记 `user` 已写完，**回头重查重测两遍**，甚至从头重新规划 | 读 `.dovahzul/TASK_LEDGER.md` + `ledger_check.py` 核对 `git log` 里的 `[W1.1]` `[W1.2]`，直接从 `W2.1` 续跑 |
+| **遇到难修的失败测试** | 偷偷删断言、加 `#[ignore]`，然后汇报“全部通过” | `TEST-01` 禁止改测试作弊；同一根因失败 3 次触发 `STOP-01` 熔断写阻塞报告并继续下一项 |
+| **改动边界** | 顺手重构无关文件、误改 `migrations/` 或升级依赖 | `SCOPE-01` + 「明确不做」把改动严格锁在 `src/routes_v2/` |
+| **发提示词之前** | 自己不小心写了互斥规则或漏写验收命令，模型直接罢工 | `scripts/lint_prompt.py` 发送前自动拦截规则冲突、模糊词、残留占位符与泄露凭据 |
+
+> 完整「口语需求 → 龙语输出」对照见 [`examples/`](examples/)。
 
 ---
 
