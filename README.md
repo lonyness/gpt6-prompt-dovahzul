@@ -2,10 +2,10 @@
 
 <img src="assets/gpt-dragon-logo.jpg" width="180" alt="GPT-6 Prompt · Dovahzul Logo" />
 
-# GPT-6 Prompt Engineering · Dovahzul（龙语者）
+# GPT-6 Prompt Engineering · Dovahzul
 
 **Speak the Dragon Tongue to Literal Coding Agents.**  
-面向 **Codex（含 GPT-6 Astra / Sol）**、**Claude Code**、**Grok Build**、**Antigravity** 的「Codex 方言」提示词架构师 Skill。
+A "Codex-Dialect" Prompt Architect Skill for **Codex (incl. GPT-6 Astra / Sol)**, **Claude Code**, **Grok Build**, and **Antigravity**.
 
 [![Release](https://img.shields.io/github/v/release/lonyness/gpt6-prompt-dovahzul?style=flat-square&color=blue)](https://github.com/lonyness/gpt6-prompt-dovahzul/releases)
 [![Validate](https://img.shields.io/github/actions/workflow/status/lonyness/gpt6-prompt-dovahzul/validate.yml?style=flat-square&label=validate)](https://github.com/lonyness/gpt6-prompt-dovahzul/actions)
@@ -13,54 +13,71 @@
 [![Python 3 Stdlib](https://img.shields.io/badge/Python-3%20Stdlib%20Only-3776AB?style=flat-square)](scripts/)
 [![AgentSkills](https://img.shields.io/badge/Spec-agentskills.io-purple?style=flat-square)](https://agentskills.io)
 
-**简体中文** | [English](README.en.md)
+**English** | [简体中文](README.zh-CN.md)
 
 </div>
 
 ---
 
-## 为什么需要 Dovahzul？
+## Why Dovahzul?
 
-在《上古卷轴》中，**Dovahzul** 是巨龙的语言——充满力量，但也极其严苛、字面化。  
-新一代强推理编码智能体（尤其是 Codex）就像一条强大却死板的巨龙：**字面执行、阅读人类口语能力差、上下文一压缩就失忆混乱**。
+In *The Elder Scrolls*, **Dovahzul** is the language of dragons—immensely powerful, yet rigid and literal.  
+Modern high-reasoning coding agents (especially Codex) behave the same way: **literal execution, weak reading of casual human prose, and severe task drift after context compaction**.
 
-| 常见翻车现场 | Dovahzul 的解法 |
+| Common Agent Failure | How Dovahzul Fixes It |
 |---|---|
-| 口语里带代词、模糊词、隐含前提 → 字面跑偏或冲突停工 | **Codex 方言 12 律**：一行一动、零代词零模糊词、四标准约束词、显式优先级 |
-| 长任务触发上下文压缩 → 丢红线、重做已完成项、重新规划 | **磁盘状态机（10 条机制）**：自包含账本 + `CURRENT/NEXT` 单指针 + `[项ID]` 提交证据对账 |
-| 写完计划就停工等你点确认 | **执行模式 `AUTO` / `GATED`** + 4 条允许提前停止白名单 |
-| 假完工，甚至删断言 / 加 skip 让测试通过 | **机械命令验收** + 防作弊 `TEST-01` + 3 次失败熔断 `STOP-01` |
-| 人工改完代码或发版 → 下轮被 Agent 顺手回退 | **基线锁定骨架 D** + 机械防回退守卫 `baseline_guard.py` |
+| Pronouns, vague phrasing, implicit assumptions → drift or deadlock | **12 Codex-Dialect Rules**: one action per line, zero pronouns/vague words, 4 canonical constraint verbs, explicit priority |
+| Long tasks hit context compaction → drops red lines, redoes finished work, re-plans from scratch | **Disk State Machine (10 mechanisms)**: self-contained ledger + `CURRENT/NEXT` single pointer + `[ItemID]` commit-evidence reconciliation |
+| Stops at the planning phase waiting for approval | **Explicit `AUTO` / `GATED` mode** + strict 4-case early-stop whitelist |
+| Claims "done" without running checks, or deletes assertions / adds skips to pass tests | **Mechanical command gates** + anti-cheating `TEST-01` + 3-strike circuit breaker `STOP-01` |
+| Human lands a hotfix externally → agent reverts it on the next turn | **Baseline Lock Sync (Skeleton D)** + mechanical `baseline_guard.py` |
 
----
-
-## 一键让 Agent 自己安装（推荐）
-
-直接把下面这段提示词复制发给你的 **Claude Code / Grok Build / Codex / Antigravity**，它会自动识别自身平台、完成安装并跑完自检：
+### See It in Action
 
 ```text
-请帮我安装 Dovahzul（龙语者）Skill，按以下步骤执行，不要省略验证：
-1. 仓库地址：https://github.com/lonyness/gpt6-prompt-dovahzul.git
-2. 根据你当前所处的 Agent 平台选择全局安装目录：
-   - Claude Code -> ~/.claude/skills/dovahzul
-   - Grok Build  -> ~/.grok/skills/dovahzul
-   - Codex       -> ~/.codex/skills/dovahzul
-   - Antigravity -> ~/.agents/skills/dovahzul
-3. 如果目标目录已存在，则进入该目录执行 `git pull --ff-only`；否则执行 `git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git <目标目录>`。
-4. 进入 `<目标目录>` 运行 `python scripts/validate_skill.py`（Windows 如无 `python` 命令则用 `py -3 scripts/validate_skill.py`），确认输出包含 `PASS` 且退出码为 0。
-5. 汇报：最终安装路径、当前 git commit 短哈希、以及 `validate_skill.py` 的输出结果。
+# 1. Mechanical prompt self-check before sending to Codex
+$ python scripts/lint_prompt.py my_prompt.md --level L2
+ERROR E06    --  Rule conflict: RO-01 (read-only) with GIT-01-A (commit per item)
+WARN  W01   L14  Vague word: replace with exact number, path, or command [D3]
+WARN  W06    --  Missing anti-cheating clause [TEST-01]
+
+# 2. Post-compaction resume check (reconciles ledger [x] against git log [ItemID])
+$ python .dovahzul/ledger_check.py .dovahzul/TASK_LEDGER.md
+RESUME PHASE=EXECUTING CURRENT=W2.1
+DONE=2/4 BLOCKED=0
+LAST_COMMIT=9a4c21e [W1.2] migrate order routes
+NEXT=Migrate billing routes in src/routes_v2/billing.rs
 ```
 
 ---
 
-## 手动安装指南
+## One-Click Agent Self-Install (Recommended)
 
-本 Skill 遵循 [agentskills.io](https://agentskills.io) 渐进式披露规范，零第三方依赖（仅需 Git 与 Python 3 标准库）。
+Copy and paste the prompt below directly to **Claude Code / Grok Build / Codex / Antigravity**. The agent will detect its own platform, install Dovahzul, and run the validation script:
+
+```text
+Install the Dovahzul skill for me. Follow these steps in order and do not skip verification:
+1. Repository URL: https://github.com/lonyness/gpt6-prompt-dovahzul.git
+2. Choose the global skill directory for your current agent platform:
+   - Claude Code -> ~/.claude/skills/dovahzul
+   - Grok Build  -> ~/.grok/skills/dovahzul
+   - Codex       -> ~/.codex/skills/dovahzul
+   - Antigravity -> ~/.agents/skills/dovahzul
+3. If the target directory already exists, run `git pull --ff-only` inside it; otherwise run `git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git <target_dir>`.
+4. Inside `<target_dir>`, run `python scripts/validate_skill.py` (or `py -3 scripts/validate_skill.py` on Windows if `python` is unavailable) and verify exit code 0 with `PASS` in output.
+5. Report: installed path, short git commit SHA, and the `validate_skill.py` output.
+```
+
+---
+
+## Manual Installation
+
+Follows the open [agentskills.io](https://agentskills.io) progressive-disclosure spec. Zero third-party dependencies (Git + Python 3 stdlib only).
 
 <details open>
 <summary><b>1. Claude Code</b></summary>
 
-- **全局安装**（所有项目生效）：
+- **Global** (all projects):
   ```bash
   # macOS / Linux
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.claude/skills/dovahzul
@@ -69,7 +86,7 @@
   # Windows PowerShell
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.claude\skills\dovahzul"
   ```
-- **项目级安装**（仅当前仓库生效）：
+- **Project-level** (current repository only):
   ```bash
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .claude/skills/dovahzul
   ```
@@ -79,7 +96,7 @@
 <details open>
 <summary><b>2. Grok Build</b></summary>
 
-- **全局安装**（推荐放到 `~/.grok/skills/`；Grok Build 也原生兼容 `~/.agents/skills/` 与 `~/.claude/skills/`）：
+- **Global** (recommended: `~/.grok/skills/`; Grok Build also natively reads `~/.agents/skills/` and `~/.claude/skills/`):
   ```bash
   # macOS / Linux
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.grok/skills/dovahzul
@@ -88,11 +105,11 @@
   # Windows PowerShell
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.grok\skills\dovahzul"
   ```
-- **项目级安装**：
+- **Project-level**:
   ```bash
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .grok/skills/dovahzul
   ```
-- **自定义路径**（可选，在 `~/.grok/config.toml` 中配置）：
+- **Custom path** (optional, in `~/.grok/config.toml`):
   ```toml
   [skills]
   paths = ["~/my-skills"]
@@ -101,9 +118,9 @@
 </details>
 
 <details open>
-<summary><b>3. Codex（CLI / 云端）</b></summary>
+<summary><b>3. Codex (CLI / Cloud)</b></summary>
 
-- **全局安装**：
+- **Global**:
   ```bash
   # macOS / Linux
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.codex/skills/dovahzul
@@ -112,7 +129,7 @@
   # Windows PowerShell
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.codex\skills\dovahzul"
   ```
-- **项目级安装**：
+- **Project-level**:
   ```bash
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .codex/skills/dovahzul
   ```
@@ -122,7 +139,7 @@
 <details open>
 <summary><b>4. Antigravity</b></summary>
 
-- **全局安装**：
+- **Global**:
   ```bash
   # macOS / Linux
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.agents/skills/dovahzul
@@ -131,100 +148,102 @@
   # Windows PowerShell
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.agents\skills\dovahzul"
   ```
-- **项目级安装**：
+- **Project-level**:
   ```bash
   git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .agents/skills/dovahzul
   ```
 
 </details>
 
-### 验证安装 & 更新
+### Verify & Update
 
 ```bash
-cd <安装目录>
-python scripts/validate_skill.py   # 预期：PASS ...
-git pull --ff-only                 # 后续一键更新
+cd <install_dir>
+python scripts/validate_skill.py   # Expected: PASS ...
+git pull --ff-only                 # Update to latest
 ```
 
 ---
 
-## 核心能力一览
+## Core Capabilities
 
-### 龙语七律
-1. **Codex 方言**：一行一个动作、零代词、零模糊词、约束词仅限 `必须 / 禁止 / 允许 / 如果…则…`。
-2. **磁盘状态机与压缩恢复协议**：自包含固定区账本 + `CURRENT/NEXT` 单指针 + `[项ID]` 提交证据 + `AGENTS.md` 钩子 + 4 行恢复自检。
-3. **零冲突与显式优先级**：默认 `安全红线 > 范围边界 > 验收通过 > 交付速度`，消除字面死抠停工。
-4. **执行模式与停止白名单**：显式声明 `AUTO` 或 `GATED`，只在 4 类情况允许提前暂停。
-5. **权限分离与基线锁定**：高风险操作与常规编码解耦；外部改动用 `BASE-01` 与机械守卫锁定。
-6. **机械验收、防作弊与熔断**：真实命令验收 + `TEST-01` 防改测试作弊 + `STOP-01` 3 次失败熔断。
-7. **最小充分（L0–L3 分级）**：小改动不套重型状态机，大任务必带全套恢复协议。
+### The Seven Laws
+1. **Codex Dialect**: one action per line, zero pronouns, zero vague words, 4 canonical constraint verbs (`MUST / MUST NOT / MAY / IF...THEN...ELSE`).
+2. **Disk State Machine & Compaction Recovery**: self-contained ledger + `CURRENT/NEXT` pointer + `[ItemID]` commit evidence + `AGENTS.md` hook + 4-line resume check.
+3. **Zero-Conflict & Explicit Priority**: default `Safety > Scope > Verification > Speed`.
+4. **Execution Mode & Stop Whitelist**: explicit `AUTO` or `GATED`; early stop allowed only in 4 enumerated cases.
+5. **Privilege Separation & Baseline Lock**: decouple high-risk ops from bulk coding; lock external changes via `BASE-01` + guard script.
+6. **Mechanical Gates, Anti-Cheating & Circuit Breaker**: real command verification + `TEST-01` + 3-strike `STOP-01`.
+7. **Minimal Sufficiency (L0–L3 Triage)**: no heavy state machine for tiny edits; full protocol for multi-wave work.
 
-### 13 套场景骨架（`references/skeletons.md`）
+### 13 Scenario Skeletons (`references/skeletons.md`)
 
-| 骨架 | 适用场景 | 骨架 | 适用场景 |
+| ID | Scenario | ID | Scenario |
 |---|---|---|---|
-| **A** | 长周期多阶段实现 / 迁移（L2–L3） | **H** | 性能优化（基线对比 + 不达标回滚） |
-| **B** | 只读审计 / PR 评审（`RO-01` 白名单） | **I** | 新功能分阶段门控（`GATED`） |
-| **C** | 闭环修 Bug + 真实环境验收 | **J** | 契约先行重构 / 跨语言对齐 |
-| **D** | 外部变更基线锁定同步 | **K** | 多智能体并行分工（文件归属表） |
-| **E** | **压缩后 / 新会话续跑短句** | **L** | 生成 / 瘦身 `AGENTS.md` |
-| **F** | 纠偏止损（撤销越界改动） | **M** | 旧提示词瘦身迁移至 Codex 方言 |
-| **G** | 疑难诊断（只诊断不改代码） | | |
+| **A** | Long-horizon multi-wave implementation / migration (L2–L3) | **H** | Performance optimization (baseline + revert threshold) |
+| **B** | Strict read-only audit / PR review (`RO-01`) | **I** | Greenfield feature with phase gating (`GATED`) |
+| **C** | Closed-loop bug fix + real-environment verification | **J** | Contract-first refactor / cross-language parity |
+| **D** | External change baseline lock sync | **K** | Multi-agent parallel sharding (file ownership table) |
+| **E** | **Post-compaction / new-session resume snippet** | **L** | Generate / slim down `AGENTS.md` |
+| **F** | Course correction & rollback | **M** | Migrate legacy bloated prompts to Codex dialect |
+| **G** | Root-cause diagnosis (read-only, no edits) | | |
 
 ---
 
-## 配套脚本（零依赖 Python 3 标准库）
+## Included Scripts (Python 3 Stdlib Only)
 
-| 脚本 | 执行侧 | 作用 |
+| Script | Side | Purpose |
 |---|---|---|
-| [`scripts/probe_repo.py`](scripts/probe_repo.py) | 编写侧 | 探测仓库真实的 fmt / lint / test / build 命令、CI 命令、规则文件与 git 状态，杜绝编造命令 |
-| [`scripts/lint_prompt.py`](scripts/lint_prompt.py) | 编写侧 | 机械自检：残留占位符、规则冲突、模糊词/代词、缺少验证命令、凭据泄露、缺少防作弊/熔断 |
-| [`scripts/init_ledger.py`](scripts/init_ledger.py) | 编写侧 | 生成规范 `TASK_LEDGER.md`、`AGENTS.md` 钩子片段，并可 `--install-tools` 安装执行侧脚本 |
-| [`scripts/baseline_snapshot.py`](scripts/baseline_snapshot.py) | 编写侧 | 从 git 历史自动生成骨架 D 基线通知与 `baseline_guard.json` |
-| [`scripts/validate_skill.py`](scripts/validate_skill.py) | 仓库 CI | 校验 `SKILL.md` frontmatter/行数、脚本编译、全部 `examples/` 通过 lint |
-| [`assets/executor/ledger_check.py`](assets/executor/ledger_check.py) | 执行侧 | 恢复时核对账本 `[x]` 与 `git log` `[项ID]` 证据，支持 `--fix` 自动修正并输出 4 行恢复自检 |
-| [`assets/executor/baseline_guard.py`](assets/executor/baseline_guard.py) | 执行侧 | 机械校验外部基线提交/文件/关键符号未被回退，可接入波次门禁 |
+| [`scripts/probe_repo.py`](scripts/probe_repo.py) | Authoring | Probes real fmt / lint / test / build commands, CI runs, rule files, and git state so prompts never invent commands |
+| [`scripts/lint_prompt.py`](scripts/lint_prompt.py) | Authoring | Mechanical prompt linter: leftover placeholders, rule conflicts, vague words/pronouns, missing commands, leaked secrets, missing `TEST-01`/`STOP-01` |
+| [`scripts/init_ledger.py`](scripts/init_ledger.py) | Authoring | Generates a compliant `TASK_LEDGER.md`, `AGENTS.md` hook snippet, and optionally copies executor scripts via `--install-tools` |
+| [`scripts/baseline_snapshot.py`](scripts/baseline_snapshot.py) | Authoring | Generates Skeleton D baseline sync notice + `baseline_guard.json` from git history |
+| [`scripts/validate_skill.py`](scripts/validate_skill.py) | Repo CI | Validates `SKILL.md` frontmatter/line budget, compiles all scripts, and lints all `examples/` |
+| [`assets/executor/ledger_check.py`](assets/executor/ledger_check.py) | Executor | Reconciles ledger `[x]` items against `git log` `[ItemID]` commits (`--fix` supported) and prints the 4-line resume check |
+| [`assets/executor/baseline_guard.py`](assets/executor/baseline_guard.py) | Executor | Mechanically verifies external baseline commits/files/symbols were not reverted |
 
 ---
 
-## 快速触发示例
+## Quick Usage
 
-安装后在对话中直接说：
+Once installed, trigger directly in chat:
 
-- **拆分长任务（抗压缩）**：「用龙语者帮我写一段给 Codex 的提示词：把 user、order、billing 三个模块迁移到 axum，分波次推进，防止压缩后乱套。」
-- **压缩后续跑**：「Codex 刚才压缩后开始重做前面，用龙语者给我一段续跑短句和纠偏指令。」
-- **只读深度审查**：「用龙语者生成一个只读审查提示词，排查全仓 todo、unwrap 和 Schema 差异，严禁改代码。」
-- **锁外部基线**：「我刚手动提交了热修复，用龙语者生成基线同步通知和 `baseline_guard.json`。」
+- **Long-horizon task**: *"Use dovahzul to write a prompt for Codex: migrate user, order, and billing modules to axum in waves, compaction-safe."*
+- **Resume after compaction**: *"Codex just compacted and started redoing finished work. Give me a dovahzul resume snippet and course-correction prompt."*
+- **Read-only audit**: *"Use dovahzul to generate a strict read-only audit prompt for TODOs, unwraps, and schema drift."*
+- **Baseline lock**: *"I just pushed a manual hotfix. Use dovahzul to generate a baseline sync notice and `baseline_guard.json`."*
 
-完整「口语 → 龙语」对照见 [`examples/`](examples/)。
+See complete before/after examples in [`examples/`](examples/).
 
 ---
 
-## 目录结构
+## Repository Structure
 
 ```text
 dovahzul/
-├── SKILL.md                      # 龙语七律 + 7 步工作流 + 骨架索引 + 输出契约
-├── README.md / README.en.md      # 中英文文档
-├── CHANGELOG.md                  # 变更日志
+├── SKILL.md                      # Seven Laws + 7-step workflow + skeleton index + output contract
+├── README.md / README.zh-CN.md   # English (default) & Chinese documentation
+├── CONTRIBUTING.md               # Contribution guide
+├── CHANGELOG.md                  # Release notes
 ├── LICENSE                       # MIT License
 ├── references/
-│   ├── codex-dialect.md          # Codex 方言 12 条细则、强度分级、人工检查表
-│   ├── compaction-protocol.md    # 压缩恢复 10 条机制与账本 v1 规范
-│   ├── clauses.md                # 18 条带编号原子条款库
-│   ├── skeletons.md              # 13 套场景骨架（A–M）
-│   ├── failure-modes.md          # 17 种 Codex 失败症状 → 根因 → 对应条款
-│   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity 适配
+│   ├── codex-dialect.md          # 12 Codex-dialect rules, intensity tiers, manual checklist
+│   ├── compaction-protocol.md    # 10 anti-compaction mechanisms & ledger v1 spec
+│   ├── clauses.md                # 18 numbered atomic clauses
+│   ├── skeletons.md              # 13 scenario skeletons (A–M)
+│   ├── failure-modes.md          # 17 Codex failure symptoms → root cause → clauses
+│   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity profiles
 ├── assets/
-│   ├── gpt-dragon-logo.jpg       # 西方白龙娘项目 Logo
-│   ├── TASK_LEDGER.template.md   # 账本模板（v1）
-│   ├── AGENTS.template.md        # AGENTS.md 模板（含账本钩子）
-│   ├── REPORT.template.md        # 最终汇报模板
-│   └── executor/                 # 复制到目标仓库 `.dovahzul/` 的执行侧脚本
+│   ├── gpt-dragon-logo.jpg       # Western white dragon girl project logo
+│   ├── social-preview.png        # 1280x640 GitHub Social Preview banner
+│   ├── TASK_LEDGER.template.md   # Ledger template (v1)
+│   ├── AGENTS.template.md        # AGENTS.md template (with ledger hook)
+│   ├── REPORT.template.md        # Final report template
+│   └── executor/                 # Executor-side scripts copied to target repo `.dovahzul/`
 │       ├── ledger_check.py
 │       └── baseline_guard.py
-├── scripts/                      # 编写侧与 CI 校验脚本
-├── examples/                     # 口语 → 龙语完整对照
+├── scripts/                      # Authoring & CI validation scripts
+├── examples/                     # Before/after prompt examples
 └── .github/workflows/validate.yml
 ```
 

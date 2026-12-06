@@ -1,0 +1,37 @@
+name: Agent Failure Mode Report
+description: Report a real-world Codex / GPT-6 / agent failure mode to add to failure-modes.md & clauses.md
+title: "[Failure Mode] "
+labels: ["failure-mode", "enhancement"]
+body:
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Target Agent / Model
+      options:
+        - Codex (GPT-6 Astra)
+        - Codex (GPT-6 Sol)
+        - Codex (Other)
+        - Claude Code
+        - Grok Build
+        - Antigravity
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What went wrong? (Symptom)
+      description: e.g., stalled after planning, redid completed items after compaction, deleted test assertions
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt / Context that triggered it (redact secrets)
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What fixed it? (Optional)
+      description: Proposed clause, rule, or lint check.

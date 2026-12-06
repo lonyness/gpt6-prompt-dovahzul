@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Discussions · Share Prompt Patterns & Astra/Sol Notes
+    url: https://github.com/lonyness/gpt6-prompt-dovahzul/discussions
+    about: Ask questions, share Codex/GPT-6 prompt tricks, or discuss new skeletons.

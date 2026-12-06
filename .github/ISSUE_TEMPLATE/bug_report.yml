@@ -1,0 +1,23 @@
+name: Bug Report
+description: Report a bug in scripts/, assets/executor/, or SKILL.md rules
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: component
+    attributes:
+      label: Affected File / Script
+      placeholder: e.g. scripts/lint_prompt.py or assets/executor/ledger_check.py
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction Steps & Command Output
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS & Python Version
+      placeholder: e.g. Windows 11, Python 3.12 / macOS 15, Python 3.13
