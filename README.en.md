@@ -1,12 +1,14 @@
 <div align="center">
 
-# 🐉 Dovahzul
+<img src="assets/logo.jpg" width="180" alt="GPT-6 Prompt · Dovahzul Logo" />
+
+# GPT-6 Prompt Engineering · Dovahzul
 
 **Speak the Dragon Tongue to Literal Coding Agents.**  
 A "Codex-Dialect" Prompt Architect Skill for **Codex (incl. GPT-6 Astra / Sol)**, **Claude Code**, **Grok Build**, and **Antigravity**.
 
-[![Release](https://img.shields.io/github/v/release/lonyness/dovahzul?include_prereleases&style=flat-square&color=blue)](https://github.com/lonyness/dovahzul/releases)
-[![Validate](https://img.shields.io/github/actions/workflow/status/lonyness/dovahzul/validate.yml?style=flat-square&label=validate)](https://github.com/lonyness/dovahzul/actions)
+[![Release](https://img.shields.io/github/v/release/lonyness/gpt6-prompt-dovahzul?style=flat-square&color=blue)](https://github.com/lonyness/gpt6-prompt-dovahzul/releases)
+[![Validate](https://img.shields.io/github/actions/workflow/status/lonyness/gpt6-prompt-dovahzul/validate.yml?style=flat-square&label=validate)](https://github.com/lonyness/gpt6-prompt-dovahzul/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 [![Python 3 Stdlib](https://img.shields.io/badge/Python-3%20Stdlib%20Only-3776AB?style=flat-square)](scripts/)
 [![AgentSkills](https://img.shields.io/badge/Spec-agentskills.io-purple?style=flat-square)](https://agentskills.io)
@@ -38,13 +40,13 @@ Copy and paste the prompt below directly to **Claude Code / Grok Build / Codex /
 
 ```text
 Install the Dovahzul skill for me. Follow these steps in order and do not skip verification:
-1. Repository URL: https://github.com/lonyness/dovahzul.git
+1. Repository URL: https://github.com/lonyness/gpt6-prompt-dovahzul.git
 2. Choose the global skill directory for your current agent platform:
    - Claude Code -> ~/.claude/skills/dovahzul
    - Grok Build  -> ~/.grok/skills/dovahzul
    - Codex       -> ~/.codex/skills/dovahzul
    - Antigravity -> ~/.agents/skills/dovahzul
-3. If the target directory already exists, run `git pull --ff-only` inside it; otherwise run `git clone https://github.com/lonyness/dovahzul.git <target_dir>`.
+3. If the target directory already exists, run `git pull --ff-only` inside it; otherwise run `git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git <target_dir>`.
 4. Inside `<target_dir>`, run `python scripts/validate_skill.py` (or `py -3 scripts/validate_skill.py` on Windows if `python` is unavailable) and verify exit code 0 with `PASS` in output.
 5. Report: installed path, short git commit SHA, and the `validate_skill.py` output.
 ```
@@ -61,15 +63,15 @@ Follows the open [agentskills.io](https://agentskills.io) progressive-disclosure
 - **Global** (all projects):
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.claude/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.claude/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.claude\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.claude\skills\dovahzul"
   ```
 - **Project-level** (current repository only):
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .claude/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .claude/skills/dovahzul
   ```
 
 </details>
@@ -80,15 +82,15 @@ Follows the open [agentskills.io](https://agentskills.io) progressive-disclosure
 - **Global** (recommended: `~/.grok/skills/`; Grok Build also natively reads `~/.agents/skills/` and `~/.claude/skills/`):
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.grok/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.grok/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.grok\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.grok\skills\dovahzul"
   ```
 - **Project-level**:
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .grok/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .grok/skills/dovahzul
   ```
 - **Custom path** (optional, in `~/.grok/config.toml`):
   ```toml
@@ -104,15 +106,15 @@ Follows the open [agentskills.io](https://agentskills.io) progressive-disclosure
 - **Global**:
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.codex/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.codex/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.codex\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.codex\skills\dovahzul"
   ```
 - **Project-level**:
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .codex/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .codex/skills/dovahzul
   ```
 
 </details>
@@ -123,15 +125,15 @@ Follows the open [agentskills.io](https://agentskills.io) progressive-disclosure
 - **Global**:
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.agents/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.agents/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.agents\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.agents\skills\dovahzul"
   ```
 - **Project-level**:
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .agents/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .agents/skills/dovahzul
   ```
 
 </details>
@@ -214,6 +216,7 @@ dovahzul/
 │   ├── failure-modes.md          # 17 Codex failure symptoms → root cause → clauses
 │   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity profiles
 ├── assets/
+│   ├── logo.jpg                  # Western white dragon girl project logo
 │   ├── TASK_LEDGER.template.md   # Ledger template (v1)
 │   ├── AGENTS.template.md        # AGENTS.md template (with ledger hook)
 │   ├── REPORT.template.md        # Final report template

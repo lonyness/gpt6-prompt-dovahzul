@@ -1,12 +1,14 @@
 <div align="center">
 
-# 🐉 Dovahzul · 龙语者
+<img src="assets/logo.jpg" width="180" alt="GPT-6 Prompt · Dovahzul Logo" />
+
+# GPT-6 Prompt Engineering · Dovahzul（龙语者）
 
 **Speak the Dragon Tongue to Literal Coding Agents.**  
 面向 **Codex（含 GPT-6 Astra / Sol）**、**Claude Code**、**Grok Build**、**Antigravity** 的「Codex 方言」提示词架构师 Skill。
 
-[![Release](https://img.shields.io/github/v/release/lonyness/dovahzul?include_prereleases&style=flat-square&color=blue)](https://github.com/lonyness/dovahzul/releases)
-[![Validate](https://img.shields.io/github/actions/workflow/status/lonyness/dovahzul/validate.yml?style=flat-square&label=validate)](https://github.com/lonyness/dovahzul/actions)
+[![Release](https://img.shields.io/github/v/release/lonyness/gpt6-prompt-dovahzul?style=flat-square&color=blue)](https://github.com/lonyness/gpt6-prompt-dovahzul/releases)
+[![Validate](https://img.shields.io/github/actions/workflow/status/lonyness/gpt6-prompt-dovahzul/validate.yml?style=flat-square&label=validate)](https://github.com/lonyness/gpt6-prompt-dovahzul/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=flat-square)](LICENSE)
 [![Python 3 Stdlib](https://img.shields.io/badge/Python-3%20Stdlib%20Only-3776AB?style=flat-square)](scripts/)
 [![AgentSkills](https://img.shields.io/badge/Spec-agentskills.io-purple?style=flat-square)](https://agentskills.io)
@@ -38,13 +40,13 @@
 
 ```text
 请帮我安装 Dovahzul（龙语者）Skill，按以下步骤执行，不要省略验证：
-1. 仓库地址：https://github.com/lonyness/dovahzul.git
+1. 仓库地址：https://github.com/lonyness/gpt6-prompt-dovahzul.git
 2. 根据你当前所处的 Agent 平台选择全局安装目录：
    - Claude Code -> ~/.claude/skills/dovahzul
    - Grok Build  -> ~/.grok/skills/dovahzul
    - Codex       -> ~/.codex/skills/dovahzul
    - Antigravity -> ~/.agents/skills/dovahzul
-3. 如果目标目录已存在，则进入该目录执行 `git pull --ff-only`；否则执行 `git clone https://github.com/lonyness/dovahzul.git <目标目录>`。
+3. 如果目标目录已存在，则进入该目录执行 `git pull --ff-only`；否则执行 `git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git <目标目录>`。
 4. 进入 `<目标目录>` 运行 `python scripts/validate_skill.py`（Windows 如无 `python` 命令则用 `py -3 scripts/validate_skill.py`），确认输出包含 `PASS` 且退出码为 0。
 5. 汇报：最终安装路径、当前 git commit 短哈希、以及 `validate_skill.py` 的输出结果。
 ```
@@ -61,15 +63,15 @@
 - **全局安装**（所有项目生效）：
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.claude/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.claude/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.claude\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.claude\skills\dovahzul"
   ```
 - **项目级安装**（仅当前仓库生效）：
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .claude/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .claude/skills/dovahzul
   ```
 
 </details>
@@ -80,15 +82,15 @@
 - **全局安装**（推荐放到 `~/.grok/skills/`；Grok Build 也原生兼容 `~/.agents/skills/` 与 `~/.claude/skills/`）：
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.grok/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.grok/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.grok\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.grok\skills\dovahzul"
   ```
 - **项目级安装**：
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .grok/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .grok/skills/dovahzul
   ```
 - **自定义路径**（可选，在 `~/.grok/config.toml` 中配置）：
   ```toml
@@ -104,15 +106,15 @@
 - **全局安装**：
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.codex/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.codex/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.codex\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.codex\skills\dovahzul"
   ```
 - **项目级安装**：
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .codex/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .codex/skills/dovahzul
   ```
 
 </details>
@@ -123,15 +125,15 @@
 - **全局安装**：
   ```bash
   # macOS / Linux
-  git clone https://github.com/lonyness/dovahzul.git ~/.agents/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git ~/.agents/skills/dovahzul
   ```
   ```powershell
   # Windows PowerShell
-  git clone https://github.com/lonyness/dovahzul.git "$HOME\.agents\skills\dovahzul"
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git "$HOME\.agents\skills\dovahzul"
   ```
 - **项目级安装**：
   ```bash
-  git clone https://github.com/lonyness/dovahzul.git .agents/skills/dovahzul
+  git clone https://github.com/lonyness/gpt6-prompt-dovahzul.git .agents/skills/dovahzul
   ```
 
 </details>
@@ -214,6 +216,7 @@ dovahzul/
 │   ├── failure-modes.md          # 17 种 Codex 失败症状 → 根因 → 对应条款
 │   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity 适配
 ├── assets/
+│   ├── logo.jpg                  # 西方白龙娘项目 Logo
 │   ├── TASK_LEDGER.template.md   # 账本模板（v1）
 │   ├── AGENTS.template.md        # AGENTS.md 模板（含账本钩子）
 │   ├── REPORT.template.md        # 最终汇报模板
