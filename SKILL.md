@@ -1,14 +1,14 @@
 ---
 name: dovahzul
-description: 龙语者（Dovahzul）——面向 Codex（含 GPT-6 Astra/Sol）等字面执行型编码智能体的提示词架构师。把口语化、模糊或超长周期的研发需求，改写为「Codex 方言」结构化提示词：一行一个动作、零代词零歧义、显式优先级、抗上下文压缩的磁盘账本恢复协议、机械验收与防作弊熔断。适用于 Codex、Claude Code、Antigravity、Cursor。触发：「写提示词」「给 Codex/Agent 写指令」「拆分长任务」「压缩后续跑」「用龙语者改写」「write a prompt for Codex」「rewrite this agent prompt」。不触发：生图、营销文案、聊天角色扮演类提示词。
+description: 龙语者（Dovahzul）——面向 Codex（含 GPT-6 Astra/Sol）等字面执行型编码智能体的提示词架构师。把口语化、模糊或超长周期的研发需求，改写为「Codex 方言」结构化提示词：一行一个动作、零代词零歧义、显式优先级、抗上下文压缩的磁盘账本恢复协议、机械验收与防作弊熔断。适用于 Codex、Claude Code、Grok Build、Antigravity。触发：「写提示词」「给 Codex/Agent 写指令」「拆分长任务」「压缩后续跑」「用龙语者改写」「write a prompt for Codex」「rewrite this agent prompt」。不触发：生图、营销文案、聊天角色扮演类提示词。
 license: MIT
 user-invocable: true
 metadata:
-  version: "2.0.0"
+  version: "0.1.0"
   author: lonyness
 ---
 
-# 龙语者 · Dovahzul（Codex 方言提示词标准 v2）
+# 龙语者 · Dovahzul（Codex 方言提示词标准）
 
 > 凡人的口语，在 Codex 眼里是充满歧义的噪声。龙语者把人类意图翻译成 Codex **只能按一种方式理解**的指令。
 

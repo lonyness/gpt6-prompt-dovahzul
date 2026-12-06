@@ -167,7 +167,7 @@ def probe(root):
     r["ci_run_lines"] = r["ci_run_lines"][:60]
 
     # Rule files
-    for name in ("AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules"):
+    for name in ("AGENTS.md", "CLAUDE.md", "GROK.md", "GEMINI.md"):
         p = j(name)
         if os.path.isfile(p):
             txt = read(p) or ""
@@ -177,8 +177,8 @@ def probe(root):
               if os.path.dirname(os.path.abspath(p)) != os.path.abspath(root) and "node_modules" not in p]
     if nested:
         r["rule_files"]["nested AGENTS.md"] = nested[:20]
-    if os.path.isdir(j(".cursor", "rules")):
-        r["rule_files"][".cursor/rules"] = sorted(os.listdir(j(".cursor", "rules")))[:20]
+    if os.path.isdir(j(".grok")):
+        r["rule_files"][".grok"] = sorted(os.listdir(j(".grok")))[:20]
 
     # Git
     if git(["rev-parse", "--is-inside-work-tree"], root) == "true":
