@@ -44,7 +44,7 @@ Modern high-reasoning coding agents (especially Codex) behave the same way: **li
 | **Scope Control** | Refactors unrelated files and edits `migrations/` | `SCOPE-01` + explicit **Out of Scope** keeps diff strictly inside `src/routes_v2/` |
 | **Before Sending** | Contradictory rules & vague words sneak in | `scripts/lint_prompt.py` catches rule conflicts, vague words, missing gates & leaked secrets |
 
-> See 3 full before/after prompt transcripts in [`examples/`](examples/).
+> See **7 full before/after prompt transcripts** in [`examples/`](examples/), and anonymized telemetry from **18 real long-horizon Codex sessions** (328 turns, 128 compactions, 20,246 tool calls) in [`references/agent-profiles.md`](references/agent-profiles.md).
 
 ---
 
@@ -229,8 +229,8 @@ dovahzul/
 │   ├── compaction-protocol.md    # 10 anti-compaction mechanisms & ledger v1 spec
 │   ├── clauses.md                # 18 numbered atomic clauses
 │   ├── skeletons.md              # 13 scenario skeletons (A–M)
-│   ├── failure-modes.md          # 17 Codex failure symptoms → root cause → clauses
-│   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity profiles
+│   ├── failure-modes.md          # 18 Codex failure symptoms (F1–F18) → root cause → clauses
+│   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity + GPT-6 empirical profiles
 ├── assets/
 │   ├── gpt-dragon-logo.jpg       # Western white dragon girl project logo
 │   ├── social-preview.png        # 1280x640 GitHub Social Preview banner

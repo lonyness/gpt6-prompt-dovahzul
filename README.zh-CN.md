@@ -44,7 +44,7 @@
 | **改动边界** | 顺手重构无关文件、误改 `migrations/` 或升级依赖 | `SCOPE-01` + 「明确不做」把改动严格锁在 `src/routes_v2/` |
 | **发提示词之前** | 自己不小心写了互斥规则或漏写验收命令，模型直接罢工 | `scripts/lint_prompt.py` 发送前自动拦截规则冲突、模糊词、残留占位符与泄露凭据 |
 
-> 完整「口语需求 → 龙语输出」对照见 [`examples/`](examples/)。
+> 完整 **7 组「口语需求 → 龙语输出」对照**见 [`examples/`](examples/)；脱敏自 **18 次真实 Codex 长程会话**（328 轮、128 次压缩、20,246 次工具调用）的 GPT-6.2 Astra / Sol 实测档案见 [`references/agent-profiles.md`](references/agent-profiles.md)。
 
 ---
 
@@ -229,8 +229,8 @@ dovahzul/
 │   ├── compaction-protocol.md    # 压缩恢复 10 条机制与账本 v1 规范
 │   ├── clauses.md                # 18 条带编号原子条款库
 │   ├── skeletons.md              # 13 套场景骨架（A–M）
-│   ├── failure-modes.md          # 17 种 Codex 失败症状 → 根因 → 对应条款
-│   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity 适配
+│   ├── failure-modes.md          # 18 种 Codex 失败症状（F1–F18）→ 根因 → 对应条款
+│   └── agent-profiles.md         # Codex / Claude Code / Grok Build / Antigravity 适配 + GPT-6 实测档案
 ├── assets/
 │   ├── gpt-dragon-logo.jpg       # 西方白龙娘项目 Logo
 │   ├── social-preview.png        # 1280x640 GitHub 社交分享封面图
