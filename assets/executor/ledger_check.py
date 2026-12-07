@@ -23,7 +23,7 @@ for _s in (sys.stdout, sys.stderr):
         pass
 
 ITEM_RE = re.compile(r"^(?P<indent>\s*)- \[(?P<st>[ ~xX!])\] (?P<id>W\d+(?:\.\d+)*)\b(?P<rest>.*)$")
-HEAD_RE = re.compile(r"^(PHASE|CURRENT|NEXT|UPDATED|COMMIT_PREFIX):\s?(.*)$")
+HEAD_RE = re.compile(r"^(PHASE|CURRENT|NEXT|UPDATED|COMMIT_PREFIX|BASE_SHA):\s?(.*)$")
 PHASES = {"PLANNING", "EXECUTING", "VERIFYING", "DONE", "BLOCKED"}
 
 
@@ -104,17 +104,32 @@ def main():
 
     prefix_tpl = head.get("COMMIT_PREFIX", (None, "[<项ID>]"))[1] or "[<项ID>]"
     commit_re, revert_re = build_prefix_regexes(prefix_tpl)
+    base_sha = head.get("BASE_SHA", (None, ""))[1]
 
-    # git evidence (oldest -> newest stack cancellation for git revert)
+    # git evidence (scoped to BASE_SHA..HEAD when BASE_SHA is set; oldest -> newest stack cancellation)
     commits = {}
     last_commit = "none"
     dirty = None
     if root:
-        log = run_git(["log", "--format=%h\t%s", "-n", "5000"], root) or ""
+        log_args = ["log", "--format=%h\t%s"]
+        if base_sha and base_sha.upper() != "NONE":
+            log_args.append(f"{base_sha}..HEAD")
+        else:
+            log_args += ["-n", "5000"]
+        log = run_git(log_args, root)
+        if log is None and base_sha and base_sha.upper() != "NONE":
+            fatal_errors.append(f"invalid BASE_SHA '{base_sha}' (not found in git history)")
+            log = ""
+        log = log or ""
         log_lines = [ln for ln in log.splitlines() if "\t" in ln]
         if log_lines:
             h0, s0 = log_lines[0].split("\t", 1)
             last_commit = f"{h0} {s0}"
+        else:
+            head_ln = (run_git(["log", "--format=%h\t%s", "-n", "1"], root) or "").strip()
+            if "\t" in head_ln:
+                h0, s0 = head_ln.split("\t", 1)
+                last_commit = f"{h0} {s0}"
         net_commits = {}
         for ln in reversed(log_lines):
             h, s = ln.split("\t", 1)
@@ -173,19 +188,19 @@ def main():
             if a.fix and "CURRENT" in head:
                 fixes.append(f"CURRENT: {current} -> {exp_id}")
 
-    if phase == "DONE" and open_items:
-        fatal_errors.append(f"PHASE is DONE but {len(open_items)} item(s) are not [x]")
+    done = sum(1 for it in items if it["status"] == "x")
+    blocked = sum(1 for it in items if it["status"] == "!")
+    if phase == "DONE" and (open_items or blocked):
+        fatal_errors.append(f"PHASE is DONE but {len(open_items)} open and {blocked} blocked item(s) remain")
     new_phase = phase
-    if a.fix and not open_items and items and phase in ("EXECUTING", "PLANNING"):
-        if not any(it["status"] == "!" for it in items):
+    if a.fix and not fatal_errors and not open_items and items and phase in ("EXECUTING", "PLANNING"):
+        if not blocked:
             new_phase = "VERIFYING"
             fixes.append(f"PHASE: {phase} -> VERIFYING (all items done; run full regression REG-01)")
 
-    done = sum(1 for it in items if it["status"] == "x")
-    blocked = sum(1 for it in items if it["status"] == "!")
     next_line = head.get("NEXT", (None, ""))[1]
 
-    if a.fix and fixes:
+    if a.fix and fixes and not fatal_errors:
         stamp = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
         for it in items:
             ln = lines[it["line"]]
@@ -208,8 +223,10 @@ def main():
             set_head("NEXT", next_line)
         set_head("PHASE", new_phase)
         set_head("UPDATED", stamp)
-        with open(a.ledger, "w", encoding="utf-8", newline="") as f:
+        tmp_path = a.ledger + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8", newline="") as f:
             f.writelines(lines)
+        os.replace(tmp_path, a.ledger)
         current = exp_id
         phase = new_phase
 

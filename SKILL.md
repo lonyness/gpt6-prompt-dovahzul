@@ -4,7 +4,7 @@ description: 龙语者（Dovahzul）——面向 Codex（含 GPT-6 Astra/Sol）�
 license: MIT
 user-invocable: true
 metadata:
-  version: "0.2.0"
+  version: "0.2.1"
   author: lonyness
 ---
 

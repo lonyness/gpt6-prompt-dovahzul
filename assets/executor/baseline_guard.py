@@ -42,7 +42,11 @@ def git(args, cwd):
         return 127, ""
 
 
-def read(root, path):
+def read_content(root, path, source="worktree"):
+    rel = path.replace("\\", "/")
+    if source == "index":
+        code, out = git(["show", f":{rel}"], root)
+        return out if code == 0 else None
     full = os.path.join(root, path)
     if not os.path.isfile(full):
         return None
@@ -50,34 +54,44 @@ def read(root, path):
         return f.read()
 
 
-def check(c, root):
+def path_exists(root, path, source="worktree"):
+    rel = path.replace("\\", "/")
+    if source == "index":
+        code, _ = git(["cat-file", "-e", f":{rel}"], root)
+        return code == 0
+    return os.path.exists(os.path.join(root, path))
+
+
+def check(c, root, source="worktree"):
     t = c.get("type")
     if t == "ancestor":
         code, _ = git(["merge-base", "--is-ancestor", c["commit"], "HEAD"], root)
         return code == 0, f"commit {c['commit'][:12]} {'is' if code == 0 else 'is NOT'} an ancestor of HEAD"
     if t == "file_exists":
-        ok = os.path.exists(os.path.join(root, c["path"]))
-        return ok, f"{c['path']} {'exists' if ok else 'is missing'}"
+        ok = path_exists(root, c["path"], source)
+        return ok, f"{c['path']} ({source}) {'exists' if ok else 'is missing'}"
     if t == "file_absent":
-        ok = not os.path.exists(os.path.join(root, c["path"]))
-        return ok, f"{c['path']} {'absent' if ok else 'reappeared'}"
+        ok = not path_exists(root, c["path"], source)
+        return ok, f"{c['path']} ({source}) {'absent' if ok else 'reappeared'}"
     if t in ("contains", "not_contains"):
-        text = read(root, c["path"])
+        text = read_content(root, c["path"], source)
         if text is None:
-            return t == "not_contains", f"{c['path']} not found"
+            return t == "not_contains", f"{c['path']} ({source}) not found"
         pat = c["pattern"]
         try:
             found = bool(re.search(pat, text, re.M)) if c.get("regex") else (pat in text)
         except re.error as e:
             return False, f"invalid regex {pat!r}: {e}"
         ok = found if t == "contains" else not found
-        return ok, f"{c['path']} {'contains' if found else 'does not contain'} {pat!r}"
+        return ok, f"{c['path']} ({source}) {'contains' if found else 'does not contain'} {pat!r}"
     return False, f"unknown check type {t!r}"
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("guard", nargs="?", default=os.path.join(".dovahzul", "baseline_guard.json"))
+    ap.add_argument("--source", choices=["worktree", "index"], default="worktree",
+                    help="Read files from disk worktree (default) or git staged index (for pre-commit)")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if not os.path.isfile(a.guard):
@@ -102,10 +116,18 @@ def main():
             root = os.path.dirname(guard_dir)
         else:
             root = os.getcwd()
+    checks_spec = spec.get("checks") if isinstance(spec, dict) else None
+    if not isinstance(checks_spec, list) or len(checks_spec) == 0:
+        msg = "guard file defines no checks (empty or missing 'checks' array)"
+        if a.json:
+            print(json.dumps({"error": msg, "failed": 1}, ensure_ascii=False))
+        else:
+            print(f"ERROR {msg}")
+        return 1
     results = []
-    for i, c in enumerate(spec.get("checks", []), 1):
+    for i, c in enumerate(checks_spec, 1):
         try:
-            ok, msg = check(c, root)
+            ok, msg = check(c, root, source=a.source)
         except KeyError as e:
             ok, msg = False, f"missing field {e}"
         results.append({"id": c.get("id", f"G{i}"), "ok": ok, "msg": msg, "why": c.get("why", "")})

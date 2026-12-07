@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 - 2026-12-07
+
+### Fixed
+- **任务级提交隔离 (`BASE_SHA`)** (`assets/TASK_LEDGER.template.md`, `scripts/init_ledger.py`, `assets/executor/ledger_check.py`)：账本头部新增 `BASE_SHA` 字段，初始化时自动记录当前 `HEAD`；`ledger_check.py` 仅扫描 `BASE_SHA..HEAD` 之后的提交，杜绝历史旧任务的 `[W1.1]` 误将新任务自动打勾。
+- **阻塞项完成态拦截与原子回写** (`assets/executor/ledger_check.py`)：存在 `[!]` 阻塞项时禁止标为 `PHASE: DONE`；出现致命结构错误时禁止回写账本；正常 `--fix` 改为临时文件 + `os.replace()` 原子替换。
+- **`pre-commit` 检查暂存区与空配置拦截** (`assets/executor/baseline_guard.py`, `scripts/init_ledger.py`)：新增 `--source worktree|index`（`pre-commit` 默认用 `--source index` 校验即将提交的 Git 暂存区内容）；空 `checks` 配置返回退出码 `1`。
+- **Git Linked Worktree 钩子安装与防覆盖保护** (`scripts/init_ledger.py`)：改用 `git rev-parse --git-path hooks` 兼容多 worktree 与 `core.hooksPath`，失败时返回非零退出码；目标账本已存在时默认拒绝覆盖（需显式 `--force`）。
+- **新增 4 个端到端回归测试** (`tests/test_scripts.py` `test_17`–`test_20`，总计 20 项测试)。
+
 ## 0.2.0 - 2026-12-07
 
 ### Added

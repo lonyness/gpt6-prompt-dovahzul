@@ -194,11 +194,11 @@ git pull --ff-only                 # 后续一键更新
 | [`scripts/probe_repo.py`](scripts/probe_repo.py) | 编写侧 | 探测仓库真实的 fmt / lint / test / build 命令、CI 命令、规则文件与 git 状态，杜绝编造命令 |
 | [`scripts/render_prompt.py`](scripts/render_prompt.py) | 编写侧 | 确定性展开骨架 A–M 与 `references/clauses.md` 条款原文（支持 `--list`、`--skeleton`、`--var`） |
 | [`scripts/lint_prompt.py`](scripts/lint_prompt.py) | 编写侧 | 机械自检：残留占位符、规则冲突、模糊词/代词、缺少验证命令、凭据泄露、缺少防作弊/熔断 |
-| [`scripts/init_ledger.py`](scripts/init_ledger.py) | 编写侧 | 生成规范 `TASK_LEDGER.md`、`AGENTS.md` 钩子片段，并可 `--install-tools` 安装执行侧脚本、`--install-hooks` 安装 `pre-commit` 守卫 |
+| [`scripts/init_ledger.py`](scripts/init_ledger.py) | 编写侧 | 生成规范 `TASK_LEDGER.md`（自动绑定 `BASE_SHA` 且默认防覆盖）、`AGENTS.md` 钩子片段，并可 `--install-tools` 安装执行侧脚本、`--install-hooks` 安装兼容 worktree 的 `pre-commit` 暂存区守卫 |
 | [`scripts/baseline_snapshot.py`](scripts/baseline_snapshot.py) | 编写侧 | 从 git 历史自动生成骨架 D 基线通知与 `baseline_guard.json` |
 | [`scripts/validate_skill.py`](scripts/validate_skill.py) | 仓库 CI | 校验 `SKILL.md`、编译脚本、lint 全部 `examples/`、校验链接/版本并运行 [`tests/test_scripts.py`](tests/test_scripts.py) |
-| [`assets/executor/ledger_check.py`](assets/executor/ledger_check.py) | 执行侧 | 恢复时核对账本 `[x]` 与 `git log` `[项ID]` 证据（支持 `--fix`、`git revert` 抵消、多智能体前缀隔离）并输出 4 行恢复自检 |
-| [`assets/executor/baseline_guard.py`](assets/executor/baseline_guard.py) | 执行侧 | 机械校验外部基线提交/文件/关键符号未被回退，可接入波次门禁或 `pre-commit` 钩子 |
+| [`assets/executor/ledger_check.py`](assets/executor/ledger_check.py) | 执行侧 | 恢复时核对账本 `[x]` 与 `BASE_SHA..HEAD` 内 `[项ID]` 证据（支持原子 `--fix`、`git revert` 抵消、多智能体前缀隔离）并输出 4 行恢复自检 |
+| [`assets/executor/baseline_guard.py`](assets/executor/baseline_guard.py) | 执行侧 | 机械校验外部基线提交/文件/关键符号未被回退（支持 `--source worktree|index`，拒绝空配置） |
 
 ---
 

@@ -5,6 +5,7 @@ CURRENT: {{CURRENT}}
 NEXT: {{NEXT}}
 UPDATED: {{UPDATED}}
 COMMIT_PREFIX: [<项ID>]
+BASE_SHA: {{BASE_SHA}}
 
 ## 0. 恢复协议（每次新会话、每次上下文压缩后、每次收到「继续」后，先执行本节）
 1. 读取本文件全部内容。第 1–4 节是固定规则，必须遵守。

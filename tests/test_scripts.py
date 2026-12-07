@@ -323,6 +323,92 @@ class TestInitRenderAndProbe(unittest.TestCase):
             self.assertEqual(code2, 0, out2)
             self.assertIn("SKIP hook already installed", out2)
 
+    def test_17_base_sha_blocks_old_task_commit_false_positive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_git_repo(tmp)
+            with open(os.path.join(repo, "app.rs"), "a", encoding="utf-8") as f:
+                f.write("pub fn old_task() {}\n")
+            git_run(repo, "commit", "-qam", "[W1.1] old task from last week")
+
+            ledger = os.path.join(repo, ".dovahzul", "TASK_LEDGER.md")
+            code, out, err = run_cli(
+                INIT_LEDGER,
+                ["--title", "new task", "--goal", "g", "--item", "W1.1 new work", "--item", "W1.2 more",
+                 "--out", ledger, "--repo", repo],
+            )
+            self.assertEqual(code, 0, out + err)
+            code2, out2, _ = run_cli(LEDGER_CHECK, [ledger, "--fix"], cwd=repo)
+            self.assertEqual(code2, 0, out2)
+            self.assertIn("CURRENT=W1.1", out2)
+            self.assertIn("DONE=0/2", out2)
+
+    def test_18_done_with_blocked_item_fails_and_fatal_does_not_rewrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_git_repo(tmp)
+            os.makedirs(os.path.join(repo, ".dovahzul"), exist_ok=True)
+            ledger = os.path.join(repo, ".dovahzul", "TASK_LEDGER.md")
+            orig = "PHASE: DONE\nCURRENT: NONE\nNEXT: none\nUPDATED: 2026-12-07\n- [!] W1.1 blocked\n"
+            with open(ledger, "w", encoding="utf-8") as f:
+                f.write(orig)
+            code, out, _ = run_cli(LEDGER_CHECK, [ledger, "--fix"], cwd=repo)
+            self.assertEqual(code, 1, out)
+            self.assertIn("blocked item(s) remain", out)
+            with open(ledger, encoding="utf-8") as f:
+                self.assertEqual(f.read(), orig)
+
+    def test_19_baseline_guard_index_source_and_empty_checks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_git_repo(tmp)
+            os.makedirs(os.path.join(repo, ".dovahzul"), exist_ok=True)
+            guard = os.path.join(repo, ".dovahzul", "baseline_guard.json")
+            with open(guard, "w", encoding="utf-8") as f:
+                json.dump({"checks": [{"id": "G1", "type": "contains", "path": "app.rs", "pattern": "keep_me"}]}, f)
+
+            # Remove keep_me in staged index, but restore it in disk worktree
+            app = os.path.join(repo, "app.rs")
+            with open(app, "w", encoding="utf-8") as f:
+                f.write("pub fn deleted() {}\n")
+            git_run(repo, "add", "app.rs")
+            with open(app, "w", encoding="utf-8") as f:
+                f.write("pub fn keep_me() {}\n")
+
+            c_wt, out_wt, _ = run_cli(BASELINE_GUARD, ["--source", "worktree", guard], cwd=repo)
+            self.assertEqual(c_wt, 0, out_wt)
+            c_idx, out_idx, _ = run_cli(BASELINE_GUARD, ["--source", "index", guard], cwd=repo)
+            self.assertEqual(c_idx, 1, out_idx)
+            self.assertIn("FAIL G1", out_idx)
+
+            empty_g = os.path.join(repo, ".dovahzul", "empty.json")
+            with open(empty_g, "w", encoding="utf-8") as f:
+                f.write("{}")
+            c_emp, out_emp, _ = run_cli(BASELINE_GUARD, [empty_g], cwd=repo)
+            self.assertEqual(c_emp, 1, out_emp)
+            self.assertIn("no checks", out_emp)
+
+    def test_20_init_ledger_no_overwrite_and_linked_worktree_hooks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_git_repo(tmp)
+            wt = os.path.join(tmp, "wt1")
+            git_run(repo, "worktree", "add", "-b", "wt-branch", wt)
+
+            ledger = os.path.join(wt, ".dovahzul", "TASK_LEDGER.md")
+            c1, out1, err1 = run_cli(
+                INIT_LEDGER,
+                ["--title", "t", "--goal", "g", "--item", "W1.1 x", "--out", ledger, "--repo", wt, "--install-hooks"],
+            )
+            self.assertEqual(c1, 0, out1 + err1)
+            self.assertIn("INSTALLED", out1)
+
+            # Second init without --force must fail and preserve file
+            c2, _, err2 = run_cli(
+                INIT_LEDGER,
+                ["--title", "overwrite", "--goal", "g", "--item", "W1.1 y", "--out", ledger, "--repo", wt],
+            )
+            self.assertEqual(c2, 1)
+            self.assertIn("already exists", err2)
+            with open(ledger, encoding="utf-8") as f:
+                self.assertIn("W1.1 x", f.read())
+
 
 if __name__ == "__main__":
     unittest.main()

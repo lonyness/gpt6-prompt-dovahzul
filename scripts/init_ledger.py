@@ -16,6 +16,7 @@ import datetime as _dt
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 for _s in (sys.stdout, sys.stderr):
@@ -55,7 +56,7 @@ def normalize_items(raw_items, auto_id=False):
     return out
 
 
-def render_ledger(title, goal, items, verifies, red_lines, ledger_rel, commit_prefix="[<项ID>]"):
+def render_ledger(title, goal, items, verifies, red_lines, ledger_rel, commit_prefix="[<项ID>]", base_sha="NONE"):
     with open(TEMPLATE_PATH, encoding="utf-8") as f:
         tpl = f.read()
     now = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -75,6 +76,7 @@ def render_ledger(title, goal, items, verifies, red_lines, ledger_rel, commit_pr
         ("{{NEXT}}", nxt),
         ("{{UPDATED}}", now),
         ("{{LEDGER_PATH}}", ledger_rel),
+        ("{{BASE_SHA}}", base_sha or "NONE"),
         ("{{GOAL}}", goal_block),
         ("{{RED_LINES}}", red_block),
         ("{{VERIFY}}", ver_block),
@@ -86,27 +88,49 @@ def render_ledger(title, goal, items, verifies, red_lines, ledger_rel, commit_pr
     return out
 
 
+def detect_head_sha(repo_root):
+    try:
+        p = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo_root, capture_output=True, text=True)
+        return p.stdout.strip() if p.returncode == 0 and p.stdout.strip() else "NONE"
+    except (FileNotFoundError, OSError):
+        return "NONE"
+
+
 HOOK_START = "# dovahzul-baseline-guard start"
 HOOK_SNIPPET = """# dovahzul-baseline-guard start
 if [ -f ".dovahzul/baseline_guard.json" ] && [ -f ".dovahzul/baseline_guard.py" ]; then
-  python3 .dovahzul/baseline_guard.py .dovahzul/baseline_guard.json || python .dovahzul/baseline_guard.py .dovahzul/baseline_guard.json || exit 1
+  python3 .dovahzul/baseline_guard.py --source index .dovahzul/baseline_guard.json || python .dovahzul/baseline_guard.py --source index .dovahzul/baseline_guard.json || exit 1
 fi
 # dovahzul-baseline-guard end
 """
 
 
 def install_pre_commit_hook(repo_root):
-    hooks_dir = os.path.join(repo_root, ".git", "hooks")
-    if not os.path.isdir(hooks_dir):
-        print(f"WARN .git/hooks not found under {repo_root}; skipped --install-hooks", file=sys.stderr)
-        return
+    try:
+        p = subprocess.run(
+            ["git", "rev-parse", "--git-path", "hooks"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+    except FileNotFoundError:
+        print("ERROR git executable not found; cannot install pre-commit hook", file=sys.stderr)
+        return False
+    if p.returncode != 0 or not p.stdout.strip():
+        print(f"ERROR not a git repository (git rev-parse --git-path hooks failed): {repo_root}", file=sys.stderr)
+        return False
+    hooks_rel = p.stdout.strip()
+    hooks_dir = hooks_rel if os.path.isabs(hooks_rel) else os.path.join(repo_root, hooks_rel)
+    os.makedirs(hooks_dir, exist_ok=True)
     hook_path = os.path.join(hooks_dir, "pre-commit")
     if os.path.isfile(hook_path):
         with open(hook_path, encoding="utf-8", errors="replace") as f:
             existing = f.read()
         if HOOK_START in existing:
             print("SKIP hook already installed")
-            return
+            return True
         sep = "" if (not existing or existing.endswith("\n")) else "\n"
         new_txt = existing + sep + "\n" + HOOK_SNIPPET
     else:
@@ -118,6 +142,7 @@ def install_pre_commit_hook(repo_root):
     except OSError:
         pass
     print(f"INSTALLED {hook_path}")
+    return True
 
 
 def main():
@@ -127,6 +152,8 @@ def main():
     ap.add_argument("--item", action="append", default=[], help="Task item, e.g. 'W1.1 desc | verify: cmd'")
     ap.add_argument("--auto-id", action="store_true", help="Auto-assign W1.1, W1.2... if --item lacks ID prefix")
     ap.add_argument("--commit-prefix", default="[<项ID>]", help="Commit prefix template, e.g. '[agentA:<项ID>]'")
+    ap.add_argument("--base-sha", default="", help="Starting commit SHA (auto-detected from --repo HEAD if omitted)")
+    ap.add_argument("--force", action="store_true", help="Overwrite existing ledger file at --out")
     ap.add_argument("--verify", action="append", default=[], help="Full regression command")
     ap.add_argument("--red-line", action="append", default=[], help="Red line / out-of-scope item")
     ap.add_argument("--out", default="", help="Output ledger path; if empty, prints to stdout")
@@ -149,10 +176,17 @@ def main():
         except ValueError:
             pass
 
-    content = render_ledger(a.title, a.goal, items, a.verify, a.red_line, ledger_rel, commit_prefix=a.commit_prefix)
+    base_sha = a.base_sha or (detect_head_sha(a.repo) if a.repo else "NONE")
+    content = render_ledger(
+        a.title, a.goal, items, a.verify, a.red_line, ledger_rel,
+        commit_prefix=a.commit_prefix, base_sha=base_sha,
+    )
 
     if a.out:
         out_path = a.out if os.path.isabs(a.out) or not a.repo else os.path.join(a.repo, a.out)
+        if os.path.exists(out_path) and not a.force:
+            print(f"ERROR ledger already exists: {out_path} (pass --force to overwrite)", file=sys.stderr)
+            return 1
         os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
         with open(out_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(content)
@@ -176,7 +210,8 @@ def main():
         if not a.repo:
             print("ERROR --install-hooks requires --repo <path>", file=sys.stderr)
             return 1
-        install_pre_commit_hook(a.repo)
+        if not install_pre_commit_hook(a.repo):
+            return 1
 
     if a.print_hook:
         print("\n--- AGENTS.md 钩子片段 ---")
