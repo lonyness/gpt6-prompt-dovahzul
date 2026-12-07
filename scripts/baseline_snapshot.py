@@ -33,7 +33,11 @@ def main():
     ap.add_argument("--count", type=int, default=5, help="Fallback commit count if --since is omitted")
     ap.add_argument("--protect", action="append", default=[], help="Human-readable protected capability")
     ap.add_argument("--must-exist", action="append", default=[], help="Relative path that must exist")
+    ap.add_argument("--must-absent", action="append", default=[], help="Relative path that must remain absent")
     ap.add_argument("--must-contain", action="append", default=[], help="path::literal_pattern that must remain")
+    ap.add_argument("--must-not-contain", action="append", default=[], help="path::literal_pattern that must not appear")
+    ap.add_argument("--must-contain-regex", action="append", default=[], help="path::regex_pattern that must remain")
+    ap.add_argument("--must-not-contain-regex", action="append", default=[], help="path::regex_pattern that must not appear")
     ap.add_argument("--out-guard", default="", help="Write baseline_guard.json to this path")
     a = ap.parse_args()
 
@@ -61,14 +65,25 @@ def main():
     for p in a.must_exist:
         checks.append({"id": f"G{idx}", "type": "file_exists", "path": p.replace("\\", "/"), "why": "外部基线文件"})
         idx += 1
-    for item in a.must_contain:
-        if "::" not in item:
-            print(f"WARN ignoring malformed --must-contain (expected path::pattern): {item}", file=sys.stderr)
-            continue
-        p, pat = item.split("::", 1)
-        checks.append({"id": f"G{idx}", "type": "contains", "path": p.replace("\\", "/"),
-                       "pattern": pat, "regex": False, "why": "外部基线能力"})
+    for p in a.must_absent:
+        checks.append({"id": f"G{idx}", "type": "file_absent", "path": p.replace("\\", "/"), "why": "外部基线已移除文件"})
         idx += 1
+
+    def add_pat_checks(items_list, ctype, is_regex, why):
+        nonlocal idx
+        for item in items_list:
+            if "::" not in item:
+                print(f"WARN ignoring malformed pattern arg (expected path::pattern): {item}", file=sys.stderr)
+                continue
+            p, pat = item.split("::", 1)
+            checks.append({"id": f"G{idx}", "type": ctype, "path": p.replace("\\", "/"),
+                           "pattern": pat, "regex": is_regex, "why": why})
+            idx += 1
+
+    add_pat_checks(a.must_contain, "contains", False, "外部基线能力")
+    add_pat_checks(a.must_not_contain, "not_contains", False, "外部基线禁用模式")
+    add_pat_checks(a.must_contain_regex, "contains", True, "外部基线正则能力")
+    add_pat_checks(a.must_not_contain_regex, "not_contains", True, "外部基线禁用正则模式")
 
     guard = {"baseline": {"branch": branch, "sha": sha}, "checks": checks}
     if a.out_guard:

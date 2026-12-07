@@ -22,9 +22,24 @@ for _s in (sys.stdout, sys.stderr):
 # Placeholders that are intentional output templates for the executor (allowed to remain).
 ALLOWED_PLACEHOLDERS = {
     "项ID", "PHASE", "已完成数", "总数", "阻塞数", "短哈希", "提交短哈希", "提交标题", "NEXT 行原文",
-    "一句话说明", "文件数", "描述", "基线", "结果", "n", "m", "命令", "退出码", "摘要",
+    "一句话说明", "文件数", "n", "m", "退出码", "摘要",
     "本文件路径", "值",
 }
+LINE_EXEMPT_TOKENS = {
+    "命令": ("→ <退出码>", "→ `<退出码>`", "`<命令>` →", "REPORT-01"),
+    "描述": ("提交信息包含前后数值", "DONE <项ID>"),
+    "基线": ("提交信息包含前后数值",),
+    "结果": ("提交信息包含前后数值",),
+}
+EN_PLACEHOLDER_RE = re.compile(
+    r"<(your\s+[^<>\n]{1,35}|path|command|cmd|file|branch|sha|url|repo|target|module|name|id|threshold|env_var)>",
+    re.I,
+)
+EN_VAGUE_RE = re.compile(
+    r"\b(appropriately|as needed|properly|somehow|etc\.|if necessary|as appropriate|relevant tests|some tests)\b",
+    re.I,
+)
+EN_STRONG_RE = re.compile(r"\b(NEVER|ALWAYS|CRITICAL|EXTREMELY IMPORTANT|MUST ALWAYS)\b")
 VAGUE = ["适当", "合理地", "尽量", "尽可能", "相关的", "一些", "优化一下", "看看", "看一下", "差不多",
          "必要时", "酌情", "视情况", "大概", "之类", "某些", "若干", "随便", "弄一下", "搞一下", "处理一下",
          "完善一下", "补补", "等等", "啥的", "什么的"]
@@ -40,8 +55,12 @@ SECRETS = [
     (r"(?i)(password|passwd|pwd|密码|口令)\s*[:=：]\s*[^\s`<{]{4,}", "inline password"),
     (r"(?i)://[^/\s:@]+:[^/\s@]{3,}@", "credential in URL"),
 ]
-CMD_HINT = re.compile(r"`[^`\n]*(?:\b(?:cargo|npm|pnpm|yarn|bun|npx|pytest|python|uv|go|make|just|git|mvn|gradle|"
-                      r"\./gradlew|dotnet|ruff|black|mypy|tsc|eslint|docker|bash|sh|node|deno|cmake|ctest)\b)[^`\n]*`")
+CMD_HINT = re.compile(
+    r"`[^`\n]*(?:\b(?:cargo|npm|pnpm|yarn|bun|npx|pytest|python|python3|py|uv|uvx|pip|poetry|go|make|just|git|"
+    r"mvn|gradle|\./gradlew|\./mvnw|dotnet|ruff|black|mypy|tsc|eslint|docker|bash|sh|node|deno|cmake|ctest|"
+    r"flutter|swift|bundle|rspec|php|composer|phpunit|zig|mix|bazel|nx|turbo)\b|"
+    r"(?:^|[\s`])(?:\./|scripts/|bin/|tools/)[^\s`]+)[^`\n]*`"
+)
 EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF]")
 
 
@@ -76,6 +95,10 @@ def lint(text, level=None):
     readonly = has("RO-01", "DIAG-01")
     implementing = has("GIT-01-A", "REPRO-01", "SCOPE-01") or len(items) > 0
 
+    cjk_count = len(re.findall(r"[\u4e00-\u9fff]", text))
+    word_count = len(re.findall(r"[A-Za-z0-9_]+", text))
+    is_english = word_count > cjk_count * 2
+
     # ---------- ERROR ----------
     for i, ln in enumerate(lines, 1):
         for m in re.finditer(r"\{\{[^}]+\}\}", ln):
@@ -84,7 +107,12 @@ def lint(text, level=None):
             inner = m.group(1).strip()
             if re.search(r"[\u4e00-\u9fff]", inner) and inner not in ALLOWED_PLACEHOLDERS \
                     and not inner.startswith("项ID"):
-                f("ERROR", "E02", f"残留占位符 <{inner}>（替换为真实值或 TODO(user)）", i)
+                exempt_hints = LINE_EXEMPT_TOKENS.get(inner, ())
+                if not any(h in ln for h in exempt_hints):
+                    f("ERROR", "E02", f"残留占位符 <{inner}>（替换为真实值或 TODO(user)）", i)
+        if is_english:
+            for m in EN_PLACEHOLDER_RE.finditer(ln):
+                f("ERROR", "E02", f"Leftover English placeholder <{m.group(1)}> (replace with real value or TODO(user))", i)
         for pat, name in SECRETS:
             if re.search(pat, ln):
                 f("ERROR", "E05", f"疑似泄露凭据：{name}", i)
@@ -116,19 +144,28 @@ def lint(text, level=None):
              and "REG-01" not in text, "「禁止重测」与「全量测试」同时出现，但没有【REG-01】两层回归说明")
     conflict(re.search(r"(禁止|不得|不要)(询问|提问|问我)", text) is not None
              and re.search(r"请(先)?(向我)?确认|问我是否", text) is not None, "「禁止询问」与「请确认」同时出现")
-    conflict(has("GIT-01-A") and has("GIT-01-B", "GIT-01-C"), "GIT-01 提交策略选择了多个")
+    git_modes = set(re.findall(r"^\s*-\s*【GIT-01-([ABC])】", text, re.M))
+    conflict(len(git_modes) > 1, "GIT-01 提交策略选择了多个")
+    conflict(bool(git_modes & {"B", "C"}) and re.search(r"^\s*\d+\.\d*\s+提交代码", text, re.M) is not None,
+             "CMP-01 硬编码「提交代码」与 GIT-01-B/C 禁止提交冲突")
 
     # ---------- WARN ----------
     in_fence = False
     for i, raw in enumerate(lines, 1):
         if raw.strip().startswith("```"):
             in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
         ln = strip_code(raw)
         for w in VAGUE:
             if w in ln:
                 f("WARN", "W01", f"模糊词「{w}」：改为具体数字/路径/命令【D3】", i)
+        if is_english:
+            for m in EN_VAGUE_RE.finditer(ln):
+                f("WARN", "W01", f"Vague English phrase '{m.group(0)}': replace with exact number/path/command [D3]", i)
         for w in PRONOUNS:
-            if w in ln and not ("那些" in w and "那些" not in ln):
+            if w in ln:
                 f("WARN", "W02", f"代词/指代「{w}」：写出全名【D2】", i)
                 break
         for w in NONCANON:
@@ -145,7 +182,7 @@ def lint(text, level=None):
         if EMOJI.search(ln):
             f("WARN", "W05", "包含表情符号【D10】", i)
 
-    strong = sum(text.count(w) for w in STRONG)
+    strong = sum(text.count(w) for w in STRONG) + (len(EN_STRONG_RE.findall(text)) if is_english else 0)
     if strong > 5:
         f("WARN", "W03", f"强调词出现 {strong} 次（>5），会导致过度执行；按强度分级改写")
     if implementing and not readonly:

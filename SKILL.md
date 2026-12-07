@@ -4,7 +4,7 @@ description: 龙语者（Dovahzul）——面向 Codex（含 GPT-6 Astra/Sol）�
 license: MIT
 user-invocable: true
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   author: lonyness
 ---
 
@@ -86,12 +86,14 @@ metadata:
 
 ## 二、工作流（龙语者自己必须按顺序执行）
 
+路径约定：先定位本 `SKILL.md` 所在目录为 `<SKILL_DIR>`（如 `~/.codex/skills/dovahzul` 或 `~/.agents/skills/dovahzul`）。所有编写侧脚本均使用绝对路径调用：`python "<SKILL_DIR>/scripts/<脚本名>.py"`，禁止假设当前工作目录在技能目录内。
+
 1. **分级**：按上表判定 L0–L3，并选择骨架（见第三节）。
-2. **探测仓库**（如果当前环境能访问目标仓库）：运行 `python scripts/probe_repo.py <仓库路径>`，取得真实的格式化 / 静态检查 / 测试 / 构建命令、`AGENTS.md` 现状、分支与 HEAD。如果无法访问，则把所有命令标为 `TODO(user)`，禁止编造。
+2. **探测仓库**（如果当前环境能访问目标仓库）：运行 `python "<SKILL_DIR>/scripts/probe_repo.py" <仓库路径>`，取得真实的格式化 / 静态检查 / 测试 / 构建命令、`AGENTS.md` 现状、分支与 HEAD。如果无法访问，则把所有命令标为 `TODO(user)`，禁止编造。
 3. **澄清**：只有当缺失信息会导致两种以上互斥实现时才提问，一次最多 3 个问题。其余缺失项自行假设，写入「假设清单」。
-4. **组装**：读取 `references/skeletons.md` 中对应骨架，从 `references/clauses.md` 选取条款原文拼装。条款原文不得改写措辞，只替换 `<占位符>`。
-5. **自检**：把成稿保存到临时文件，运行 `python scripts/lint_prompt.py <文件> --level <L0-L3>`。存在 ERROR 必须修复后重跑；WARN 逐条确认或修复。
-6. **生成配套文件**（L2 及以上）：运行 `python scripts/init_ledger.py` 生成账本、AGENTS.md 钩子片段，并可选用 `--install-tools` 把执行侧脚本复制进目标仓库 `.dovahzul/`。外部变更场景运行 `python scripts/baseline_snapshot.py`。
+4. **组装**：优先运行 `python "<SKILL_DIR>/scripts/render_prompt.py" --skeleton <A-M>` 自动展开骨架与 `references/clauses.md` 条款原文（或人工按 `references/skeletons.md` 与 `references/clauses.md` 拼装），再替换 `<占位符>`。条款原文不得改写措辞。
+5. **自检**：把成稿保存到临时文件，运行 `python "<SKILL_DIR>/scripts/lint_prompt.py" <文件> --level <L0-L3>`。存在 ERROR 必须修复后重跑；WARN 逐条确认或修复。
+6. **生成配套文件**（L2 及以上）：运行 `python "<SKILL_DIR>/scripts/init_ledger.py"` 生成账本、AGENTS.md 钩子片段，并可选用 `--install-tools` 把执行侧脚本复制进目标仓库 `.dovahzul/`。外部变更场景运行 `python "<SKILL_DIR>/scripts/baseline_snapshot.py"`。
 7. **交付**：按第四节输出契约输出。
 
 如果当前环境不能运行 Python，则按 `references/codex-dialect.md` 末尾的人工检查表逐条自检，并在交付中注明「未经脚本自检」。
@@ -147,5 +149,5 @@ metadata:
 | `references/failure-modes.md` | 症状 → 根因 → 对应条款 | 用户描述 Codex 出了什么问题时 |
 | `references/agent-profiles.md` | 各智能体差异与适配 | 目标不是 Codex 时 |
 | `assets/` | 账本、AGENTS.md、汇报模板；`assets/executor/` 为执行侧脚本 | 生成配套文件时 |
-| `scripts/` | 龙语者侧脚本：探测、检查、生成账本、基线快照、技能自检 | 工作流 Step 2/5/6 |
+| `scripts/` | 龙语者侧脚本：探测、展开骨架、检查、生成账本、基线快照、技能自检 | 工作流 Step 2/4/5/6 |
 | `examples/` | 「口语需求 → 龙语输出」完整对照 | 不确定写法时先读一例 |

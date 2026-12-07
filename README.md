@@ -192,11 +192,12 @@ git pull --ff-only                 # Update to latest
 | Script | Side | Purpose |
 |---|---|---|
 | [`scripts/probe_repo.py`](scripts/probe_repo.py) | Authoring | Probes real fmt / lint / test / build commands, CI runs, rule files, and git state so prompts never invent commands |
+| [`scripts/render_prompt.py`](scripts/render_prompt.py) | Authoring | Deterministically expands skeletons A–M with verbatim clauses from `references/clauses.md` (`--list`, `--skeleton`, `--var`) |
 | [`scripts/lint_prompt.py`](scripts/lint_prompt.py) | Authoring | Mechanical prompt linter: leftover placeholders, rule conflicts, vague words/pronouns, missing commands, leaked secrets, missing `TEST-01`/`STOP-01` |
-| [`scripts/init_ledger.py`](scripts/init_ledger.py) | Authoring | Generates a compliant `TASK_LEDGER.md`, `AGENTS.md` hook snippet, and optionally copies executor scripts via `--install-tools` |
+| [`scripts/init_ledger.py`](scripts/init_ledger.py) | Authoring | Generates a compliant `TASK_LEDGER.md`, `AGENTS.md` hook snippet, installs executor scripts (`--install-tools`), and installs `pre-commit` guard (`--install-hooks`) |
 | [`scripts/baseline_snapshot.py`](scripts/baseline_snapshot.py) | Authoring | Generates Skeleton D baseline sync notice + `baseline_guard.json` from git history |
-| [`scripts/validate_skill.py`](scripts/validate_skill.py) | Repo CI | Validates `SKILL.md` frontmatter/line budget, compiles all scripts, and lints all `examples/` |
-| [`assets/executor/ledger_check.py`](assets/executor/ledger_check.py) | Executor | Reconciles ledger `[x]` items against `git log` `[ItemID]` commits (`--fix` supported) and prints the 4-line resume check |
+| [`scripts/validate_skill.py`](scripts/validate_skill.py) | Repo CI | Validates `SKILL.md`, compiles scripts, lints `examples/`, checks links/versions, and runs [`tests/test_scripts.py`](tests/test_scripts.py) |
+| [`assets/executor/ledger_check.py`](assets/executor/ledger_check.py) | Executor | Reconciles ledger `[x]` items against `git log` `[ItemID]` commits (`--fix` supported, `git revert` aware, multi-agent prefix isolated) and prints the 4-line resume check |
 | [`assets/executor/baseline_guard.py`](assets/executor/baseline_guard.py) | Executor | Mechanically verifies external baseline commits/files/symbols were not reverted |
 
 ---
@@ -240,7 +241,8 @@ dovahzul/
 │       ├── ledger_check.py
 │       └── baseline_guard.py
 ├── scripts/                      # Authoring & CI validation scripts
-├── examples/                     # Before/after prompt examples
+├── tests/                        # Stdlib unittest suite (test_scripts.py)
+├── examples/                     # Before/after prompt examples (01–07)
 └── .github/workflows/validate.yml
 ```
 

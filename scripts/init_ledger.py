@@ -14,6 +14,7 @@ Standard library only.
 import argparse
 import datetime as _dt
 import os
+import re
 import shutil
 import sys
 
@@ -33,12 +34,28 @@ AGENTS_HOOK = """## 账本钩子（长任务压缩恢复，禁止删除本节）
 3. 禁止修改该账本第 1–4 节。"""
 
 
+ITEM_ID_RE = re.compile(r"^W\d+(?:\.\d+)*\b")
+
+
 def first_item_id(item_text):
     parts = item_text.strip().split()
     return parts[0] if parts else "W1.1"
 
 
-def render_ledger(title, goal, items, verifies, red_lines, ledger_rel):
+def normalize_items(raw_items, auto_id=False):
+    out = []
+    for idx, raw in enumerate(raw_items, 1):
+        txt = raw.strip()
+        if ITEM_ID_RE.match(txt):
+            out.append(txt)
+        elif auto_id:
+            out.append(f"W1.{idx} {txt}")
+        else:
+            raise ValueError(f"item {idx} missing W<wave>.<num> ID prefix: {txt!r} (expected e.g. 'W1.{idx} {txt}')")
+    return out
+
+
+def render_ledger(title, goal, items, verifies, red_lines, ledger_rel, commit_prefix="[<项ID>]"):
     with open(TEMPLATE_PATH, encoding="utf-8") as f:
         tpl = f.read()
     now = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
@@ -64,7 +81,43 @@ def render_ledger(title, goal, items, verifies, red_lines, ledger_rel):
         ("{{ITEMS}}", item_block),
     ):
         out = out.replace(k, v)
+    if commit_prefix != "[<项ID>]":
+        out = out.replace("COMMIT_PREFIX: [<项ID>]", f"COMMIT_PREFIX: {commit_prefix}", 1)
     return out
+
+
+HOOK_START = "# dovahzul-baseline-guard start"
+HOOK_SNIPPET = """# dovahzul-baseline-guard start
+if [ -f ".dovahzul/baseline_guard.json" ] && [ -f ".dovahzul/baseline_guard.py" ]; then
+  python3 .dovahzul/baseline_guard.py .dovahzul/baseline_guard.json || python .dovahzul/baseline_guard.py .dovahzul/baseline_guard.json || exit 1
+fi
+# dovahzul-baseline-guard end
+"""
+
+
+def install_pre_commit_hook(repo_root):
+    hooks_dir = os.path.join(repo_root, ".git", "hooks")
+    if not os.path.isdir(hooks_dir):
+        print(f"WARN .git/hooks not found under {repo_root}; skipped --install-hooks", file=sys.stderr)
+        return
+    hook_path = os.path.join(hooks_dir, "pre-commit")
+    if os.path.isfile(hook_path):
+        with open(hook_path, encoding="utf-8", errors="replace") as f:
+            existing = f.read()
+        if HOOK_START in existing:
+            print("SKIP hook already installed")
+            return
+        sep = "" if (not existing or existing.endswith("\n")) else "\n"
+        new_txt = existing + sep + "\n" + HOOK_SNIPPET
+    else:
+        new_txt = "#!/bin/sh\n" + HOOK_SNIPPET
+    with open(hook_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(new_txt)
+    try:
+        os.chmod(hook_path, 0o755)
+    except OSError:
+        pass
+    print(f"INSTALLED {hook_path}")
 
 
 def main():
@@ -72,13 +125,22 @@ def main():
     ap.add_argument("--title", required=True)
     ap.add_argument("--goal", required=True)
     ap.add_argument("--item", action="append", default=[], help="Task item, e.g. 'W1.1 desc | verify: cmd'")
+    ap.add_argument("--auto-id", action="store_true", help="Auto-assign W1.1, W1.2... if --item lacks ID prefix")
+    ap.add_argument("--commit-prefix", default="[<项ID>]", help="Commit prefix template, e.g. '[agentA:<项ID>]'")
     ap.add_argument("--verify", action="append", default=[], help="Full regression command")
     ap.add_argument("--red-line", action="append", default=[], help="Red line / out-of-scope item")
     ap.add_argument("--out", default="", help="Output ledger path; if empty, prints to stdout")
     ap.add_argument("--repo", default="", help="Target repo root (used with --install-tools)")
     ap.add_argument("--install-tools", action="store_true", help="Copy executor scripts into <repo>/.dovahzul/")
+    ap.add_argument("--install-hooks", action="store_true", help="Install non-destructive pre-commit baseline_guard hook")
     ap.add_argument("--print-hook", action="store_true", help="Also print AGENTS.md ledger hook snippet")
     a = ap.parse_args()
+
+    try:
+        items = normalize_items(a.item, auto_id=a.auto_id)
+    except ValueError as e:
+        print(f"ERROR {e}", file=sys.stderr)
+        return 1
 
     ledger_rel = a.out.replace("\\", "/") if a.out else ".dovahzul/TASK_LEDGER.md"
     if a.repo and a.out and os.path.isabs(a.out):
@@ -87,7 +149,7 @@ def main():
         except ValueError:
             pass
 
-    content = render_ledger(a.title, a.goal, a.item, a.verify, a.red_line, ledger_rel)
+    content = render_ledger(a.title, a.goal, items, a.verify, a.red_line, ledger_rel, commit_prefix=a.commit_prefix)
 
     if a.out:
         out_path = a.out if os.path.isabs(a.out) or not a.repo else os.path.join(a.repo, a.out)
@@ -109,6 +171,12 @@ def main():
             dst = os.path.join(dst_dir, name)
             shutil.copy2(src, dst)
             print(f"COPIED {dst}")
+
+    if a.install_hooks:
+        if not a.repo:
+            print("ERROR --install-hooks requires --repo <path>", file=sys.stderr)
+            return 1
+        install_pre_commit_hook(a.repo)
 
     if a.print_hook:
         print("\n--- AGENTS.md 钩子片段 ---")

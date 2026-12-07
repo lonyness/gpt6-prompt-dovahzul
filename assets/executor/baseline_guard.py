@@ -66,7 +66,10 @@ def check(c, root):
         if text is None:
             return t == "not_contains", f"{c['path']} not found"
         pat = c["pattern"]
-        found = bool(re.search(pat, text, re.M)) if c.get("regex") else (pat in text)
+        try:
+            found = bool(re.search(pat, text, re.M)) if c.get("regex") else (pat in text)
+        except re.error as e:
+            return False, f"invalid regex {pat!r}: {e}"
         ok = found if t == "contains" else not found
         return ok, f"{c['path']} {'contains' if found else 'does not contain'} {pat!r}"
     return False, f"unknown check type {t!r}"
@@ -78,13 +81,27 @@ def main():
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if not os.path.isfile(a.guard):
-        print(f"ERROR guard file not found: {a.guard}")
+        if a.json:
+            print(json.dumps({"error": f"guard file not found: {a.guard}", "failed": 1}, ensure_ascii=False))
+        else:
+            print(f"ERROR guard file not found: {a.guard}")
         return 1
-    with open(a.guard, encoding="utf-8") as f:
-        spec = json.load(f)
-    code, root = git(["rev-parse", "--show-toplevel"], os.path.dirname(os.path.abspath(a.guard)))
+    try:
+        with open(a.guard, encoding="utf-8") as f:
+            spec = json.load(f)
+    except json.JSONDecodeError as e:
+        if a.json:
+            print(json.dumps({"error": f"invalid guard JSON: {e}", "failed": 1}, ensure_ascii=False))
+        else:
+            print(f"ERROR invalid guard JSON: {e}")
+        return 1
+    guard_dir = os.path.dirname(os.path.abspath(a.guard))
+    code, root = git(["rev-parse", "--show-toplevel"], guard_dir)
     if code != 0:
-        root = os.getcwd()
+        if os.path.basename(guard_dir) == ".dovahzul":
+            root = os.path.dirname(guard_dir)
+        else:
+            root = os.getcwd()
     results = []
     for i, c in enumerate(spec.get("checks", []), 1):
         try:

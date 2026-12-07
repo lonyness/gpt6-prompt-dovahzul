@@ -53,6 +53,20 @@ def parse(lines):
     return head, items
 
 
+ID_PAT = r"(W\d+(?:\.\d+)*)"
+
+
+def build_prefix_regexes(prefix_tpl):
+    token = "<项ID>" if "<项ID>" in prefix_tpl else ("<ID>" if "<ID>" in prefix_tpl else None)
+    if token:
+        escaped = re.escape(prefix_tpl).replace(re.escape(token), ID_PAT, 1)
+    else:
+        escaped = re.escape(prefix_tpl) + ID_PAT
+    commit_re = re.compile(r"^" + escaped)
+    revert_re = re.compile(r'^Revert\s+"' + escaped)
+    return commit_re, revert_re
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ledger", nargs="?", default=os.path.join(".dovahzul", "TASK_LEDGER.md"))
@@ -61,45 +75,59 @@ def main():
     a = ap.parse_args()
 
     if not os.path.isfile(a.ledger):
-        print(f"ERROR ledger not found: {a.ledger}")
+        if a.json:
+            print(json.dumps({"errors": [f"ledger not found: {a.ledger}"], "fatal_errors": [f"ledger not found: {a.ledger}"]}, ensure_ascii=False))
+        else:
+            print(f"ERROR ledger not found: {a.ledger}")
         return 1
     with open(a.ledger, encoding="utf-8") as f:
         lines = f.readlines()
     head, items = parse(lines)
 
-    errors, warns, fixes = [], [], []
+    fatal_errors, fixable_errors, warns, fixes = [], [], [], []
     ledger_dir = os.path.dirname(os.path.abspath(a.ledger))
     root = (run_git(["rev-parse", "--show-toplevel"], ledger_dir) or "").strip() or None
 
     for key in ("PHASE", "CURRENT", "NEXT", "UPDATED"):
         if key not in head:
-            errors.append(f"header line missing: {key}:")
+            fatal_errors.append(f"header line missing: {key}:")
     phase = head.get("PHASE", (None, ""))[1]
     if phase and phase not in PHASES:
-        errors.append(f"invalid PHASE '{phase}', allowed: {sorted(PHASES)}")
+        fatal_errors.append(f"invalid PHASE '{phase}', allowed: {sorted(PHASES)}")
     if not items:
-        errors.append("no task items found (format: '- [ ] W1.1 description')")
+        fatal_errors.append("no task items found (format: '- [ ] W1.1 description')")
 
     ids = [it["id"] for it in items]
     dup = sorted({x for x in ids if ids.count(x) > 1})
     if dup:
-        errors.append(f"duplicate item ids: {dup}")
+        fatal_errors.append(f"duplicate item ids: {dup}")
 
-    # git evidence
+    prefix_tpl = head.get("COMMIT_PREFIX", (None, "[<项ID>]"))[1] or "[<项ID>]"
+    commit_re, revert_re = build_prefix_regexes(prefix_tpl)
+
+    # git evidence (oldest -> newest stack cancellation for git revert)
     commits = {}
     last_commit = "none"
     dirty = None
     if root:
         log = run_git(["log", "--format=%h\t%s", "-n", "5000"], root) or ""
-        for ln in log.splitlines():
-            if "\t" not in ln:
-                continue
+        log_lines = [ln for ln in log.splitlines() if "\t" in ln]
+        if log_lines:
+            h0, s0 = log_lines[0].split("\t", 1)
+            last_commit = f"{h0} {s0}"
+        net_commits = {}
+        for ln in reversed(log_lines):
             h, s = ln.split("\t", 1)
-            if last_commit == "none":
-                last_commit = f"{h} {s}"
-            m = re.match(r"^\[(W\d+(?:\.\d+)*)\]", s)
-            if m:
-                commits.setdefault(m.group(1), []).append(h)
+            m_rev = revert_re.match(s)
+            if m_rev:
+                iid = m_rev.group(1)
+                if net_commits.get(iid):
+                    net_commits[iid].pop()
+                continue
+            m_ok = commit_re.match(s)
+            if m_ok:
+                net_commits.setdefault(m_ok.group(1), []).append(h)
+        commits = {k: v for k, v in net_commits.items() if v}
         st = run_git(["status", "--porcelain"], root)
         if st is not None:
             rel_ledger = os.path.relpath(os.path.abspath(a.ledger), root).replace("\\", "/")
@@ -114,7 +142,7 @@ def main():
             if "| diff:" in it["rest"] or "| staged:" in it["rest"]:
                 warns.append(f"{it['id']} marked [x] with diff/staged evidence only (no commit)")
             else:
-                errors.append(f"{it['id']} marked [x] but no commit starting with [{it['id']}] -> should be [ ]")
+                fixable_errors.append(f"{it['id']} marked [x] but no active commit matching {prefix_tpl} -> should be [ ]")
                 if a.fix:
                     it["status"] = " "
                     fixes.append(f"{it['id']}: [x] -> [ ]")
@@ -126,7 +154,7 @@ def main():
 
     inprog = [it["id"] for it in items if it["status"] == "~"]
     if len(inprog) > 1:
-        errors.append(f"more than one [~] item: {inprog}")
+        fixable_errors.append(f"more than one [~] item: {inprog}")
         if a.fix:
             for it in items:
                 if it["status"] == "~" and it["id"] != inprog[0]:
@@ -141,12 +169,12 @@ def main():
         if expected is None and current in ("", "NONE", "DONE"):
             pass
         else:
-            (errors if a.fix else warns).append(f"CURRENT is '{current}', expected '{exp_id}'")
-            if a.fix:
+            fixable_errors.append(f"CURRENT is '{current}', expected '{exp_id}'")
+            if a.fix and "CURRENT" in head:
                 fixes.append(f"CURRENT: {current} -> {exp_id}")
 
     if phase == "DONE" and open_items:
-        errors.append(f"PHASE is DONE but {len(open_items)} item(s) are not [x]")
+        fatal_errors.append(f"PHASE is DONE but {len(open_items)} item(s) are not [x]")
     new_phase = phase
     if a.fix and not open_items and items and phase in ("EXECUTING", "PLANNING"):
         if not any(it["status"] == "!" for it in items):
@@ -185,6 +213,7 @@ def main():
         current = exp_id
         phase = new_phase
 
+    all_errors = fatal_errors + ([] if a.fix else fixable_errors)
     result = {
         "resume": [
             f"RESUME PHASE={phase} CURRENT={current}",
@@ -193,7 +222,7 @@ def main():
             f"NEXT={next_line}",
         ],
         "dirty_files": dirty,
-        "errors": errors, "warnings": warns, "fixes": fixes,
+        "errors": all_errors, "fatal_errors": fatal_errors, "warnings": warns, "fixes": fixes,
     }
     if a.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -202,17 +231,17 @@ def main():
             print(l)
         if dirty:
             print(f"INFO working tree has {dirty} uncommitted change(s) besides the ledger")
-        for e in errors:
+        for e in all_errors:
             print(f"ERROR {e}")
         for w in warns:
             print(f"WARN {w}")
         for x in fixes:
             print(f"FIXED {x}")
-        if errors and not a.fix:
+        if fixable_errors and not a.fix:
             print("HINT run again with --fix to rewrite the ledger from git evidence")
     if a.fix:
-        return 0
-    return 1 if errors else (2 if warns else 0)
+        return 1 if fatal_errors else 0
+    return 1 if all_errors else (2 if warns else 0)
 
 
 if __name__ == "__main__":

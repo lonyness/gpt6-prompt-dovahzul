@@ -108,7 +108,7 @@ def probe(root):
     # Go
     if os.path.exists(j("go.mod")):
         r["stacks"].append("go")
-        add(cmds, "format", "gofmt -l .", "go.mod (expect empty output)")
+        add(cmds, "format", 'test -z "$(gofmt -l .)"', "go.mod (exits non-zero if unformatted)")
         add(cmds, "lint", "go vet ./...", "go.mod")
         add(cmds, "test", "go test ./...", "go.mod")
         add(cmds, "build", "go build ./...", "go.mod")
@@ -126,6 +126,27 @@ def probe(root):
         r["stacks"].append("dotnet")
         add(cmds, "format", "dotnet format --verify-no-changes", "*.sln/*.csproj")
         add(cmds, "test", "dotnet test", "*.sln/*.csproj")
+
+    # Monorepo 1st-level subproject probe when root has no detected stack
+    if not r["stacks"]:
+        skip_dirs = {".git", "node_modules", "target", "dist", "build", "venv", ".venv", "__pycache__"}
+        try:
+            entries = sorted(os.listdir(root))
+        except OSError:
+            entries = []
+        for name in entries:
+            if name in skip_dirs or name.startswith("."):
+                continue
+            sub = j(name)
+            if not os.path.isdir(sub):
+                continue
+            found = []
+            for marker, stack in (("package.json", "node"), ("Cargo.toml", "rust"),
+                                  ("pyproject.toml", "python"), ("go.mod", "go")):
+                if os.path.exists(os.path.join(sub, marker)):
+                    found.append(stack)
+            if found:
+                r["monorepo"].append(f"subproject: {name}/ ({', '.join(found)})")
 
     # Make / just
     for fname in ("Makefile", "makefile", "justfile", "Justfile"):
