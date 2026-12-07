@@ -13,7 +13,7 @@ import json
 import re
 import sys
 
-for _s in (sys.stdout, sys.stderr):
+for _s in (sys.stdin, sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8")
     except Exception:
